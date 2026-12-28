@@ -19,9 +19,9 @@ const steps = [
 export default function Home(){
   return <div className="home">
     <section id="About">
-      <small>Product Designer &amp; <br/>Service Planner</small><div>
+      <div>
         <h1>어제의 방식이 <br/>오늘의 최선이라고 <br/>생각하지 않습니다<em>.</em></h1>
-        <p>익숙한 업무 방식에도 질문을 던지고, <br/>더 효율적인 과정과 나은 결과를 만들어가기 위해 노력합니다.</p>
+        <p>익숙한 업무 방식에도 질문을 던지고, 더 효율적인 과정과 나은 결과를 만들어가기 위해 노력합니다.</p>
       </div>
     </section>
     <section id="Process">

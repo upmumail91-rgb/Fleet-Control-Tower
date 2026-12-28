@@ -50,7 +50,7 @@ nav{gap:clamp(18px,3vw,52px);font-size:15px}
 nav a:hover{text-decoration:underline;text-underline-offset:6px}
 .home section{padding:clamp(62px,7vw,112px) 0}
 .home #About{display:grid;grid-template-columns:55% 45%;align-items:center;min-height:calc(94svh - 100px);padding:5vw 0 7vw}
-.home h1{font-size:clamp(43px,6.05vw,92px);font-weight:720;line-height:1.12;letter-spacing:-.066em;margin:28px 0 32px}
+.home h1{font-size:clamp(43px,5.55vw,80px);font-weight:720;line-height:1.12;letter-spacing:-.066em;margin:28px 0 32px}
 .home h2{font-weight:680;letter-spacing:-.055em;font-size:clamp(36px,4.4vw,70px);margin:0 0 48px;line-height:1.1}
 .home h3{font-size:clamp(21px,2vw,32px);margin:20px 0 12px;letter-spacing:-.045em}
 .home p{line-height:1.75;color:#6a6562;margin:0}
@@ -74,7 +74,7 @@ figcaption{font-size:13px;color:#6a6562;margin-top:10px}
 @media(max-width:850px){
   .home #About{grid-template-columns:1fr;min-height:auto;padding:54px 0 36px}
   .drawing{max-width:380px;justify-self:center;margin-top:24px}
-  .home h1{font-size:clamp(36px,10.7vw,72px)}
+  .home h1{font-size:clamp(30px,10vw,72px)}
   #About small{font-size:12px}
   #About p br{display:none}
   .feature,.steps,.resume{grid-template-columns:1fr;gap:28px}

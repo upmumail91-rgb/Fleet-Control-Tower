@@ -22,8 +22,8 @@ export default function Home(){
     <section id="About">
       <div>
         <small>나림 &nbsp; / &nbsp; Product Designer & Service Planner</small>
-        <h1>복잡한 업무를<br/>명확한 경험으로<br/>설계합니다<em>.</em></h1>
-        <p>기업 업무 시스템과 해양 서비스를 기획하고 디자인하는 나림입니다. <br/>사용자가 필요한 정보를 찾고 다음 행동을 결정하는 과정을 설계합니다.</p>
+        <h1>어제의 방식이 <br/>오늘의 최선이라고 <br/>생각하지 않습니다<em>.</em></h1>
+        <p>익숙한 업무 방식에도 질문을 던지고, <br/>더 효율적인 과정과 나은 결과를 만들어가기 위해 노력합니다.</p>
         <a className="jump" href="#Project">대표 프로젝트 보기 <em>↓</em></a>
       </div>
       <Blueprint/>

@@ -60,8 +60,12 @@ nav a:hover{text-decoration:underline;text-underline-offset:6px}
 .drawing,.preview{display:block;width:100%}
 .jump{display:inline-flex;gap:18px;align-items:center;font-weight:600;border-bottom:1px solid;line-height:2;margin-top:30px}
 .jump em{font-size:20px;line-height:1}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:5%}
-.steps small{font-size:17px}
+#Process{border:1px solid var(--line);border-radius:14px;padding:clamp(20px,2.6vw,40px);margin-top:clamp(40px,5vw,76px)}
+#Process h2{font-size:clamp(32px,4vw,46px);margin-bottom:24px;letter-spacing:-.035em}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:3%}
+.steps small{font-size:14px;word-spacing:5px}
+.steps h3{font-size:clamp(21px,2vw,28px);margin:8px 0 14px;text-wrap:balance}
+.steps p{color:#4a4643;line-height:1.65}
 .feature{display:grid;grid-template-columns:56% 1fr;gap:6%;align-items:center}
 figure{margin:0}
 figcaption{font-size:13px;color:#6a6562;margin-top:10px}

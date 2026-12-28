@@ -12,9 +12,9 @@ import Blueprint from "./Blueprint"
 import FleetPreview from "./FleetPreview"
 
 const steps = [
-  ["업무를 관찰합니다","담당자가 어떤 정보를 보고 무엇을 판단하는지, 다음 사람에게 어떤 일을 넘기는지 정리합니다."],
-  ["판단 기준을 세웁니다","먼저 확인할 정보와 예외 상황을 구분하고, 화면이 바뀌는 조건을 정의합니다."],
-  ["화면으로 검토합니다","와이어프레임과 프로토타입으로 업무를 따라가며 다음 행동이 분명한지 확인합니다."]
+  ["사고방식","맥락을 먼저 이해합니다.","주어진 요구사항뿐 아니라 그 배경과 목적을 파악하고, 다양한 관점에서 문제와 해결방안을 검토합니다."],
+  ["협업","서로의 이해를 맞춥니다.","각자의 역할과 관점을 존중하며, 문서와 시각화된 결과물을 통해 업무의 방향과 의도를 명확하게 공유합니다."],
+  ["주도성","필요한 변화를 만들어갑니다.","기존의 업무 방식에 안주하지 않고 개선할 수 있는 부분을 발견하며, 더 효율적인 과정과 나은 결과를 위해 주도적으로 행동합니다."]
 ]
 
 export default function Home(){
@@ -29,9 +29,9 @@ export default function Home(){
       <Blueprint/>
     </section>
     <section id="Process">
-      <h2>How I work<em>.</em></h2>
-      <div className="steps">{steps.map(([title,body],i)=><div key={title}>
-        <small>0{i+1}</small><h3>{title}</h3><p>{body}</p>
+      <h2>How I work.</h2>
+      <div className="steps">{steps.map(([label,title,body],i)=><div key={label}>
+        <small>0{i+1} {label}</small><h3>{title}</h3><p>{body}</p>
       </div>)}</div>
     </section>
     <section id="Project">

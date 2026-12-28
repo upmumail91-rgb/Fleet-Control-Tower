@@ -1,3 +1,5 @@
+import "@fontsource-variable/inter/index.css"
+import "pretendard/dist/web/variable/pretendardvariable.css"
 import {base} from "./path"
 import "./style.css"
 
@@ -11,4 +13,5 @@ export default function Layout({children}:{children:React.ReactNode}){
     <footer><a href={base+"/"}>나림 · Portfolio</a><a href="#">맨 위로 ↑</a></footer>
   </body></html>
 }
+
 

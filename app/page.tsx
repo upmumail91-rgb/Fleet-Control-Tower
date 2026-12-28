@@ -8,7 +8,6 @@ const skills = [
   ["UI/UX 디자인","사용자 흐름 설계, Figma 와이어프레임, 디자인 시스템"],
   ["AI 활용","화면 프로토타입 제작과 프론트엔드 구현"]
 ]
-import Blueprint from "./Blueprint"
 import FleetPreview from "./FleetPreview"
 
 const steps = [
@@ -20,13 +19,10 @@ const steps = [
 export default function Home(){
   return <div className="home">
     <section id="About">
-      <div>
-        <small>나림 &nbsp; / &nbsp; Product Designer & Service Planner</small>
+      <small>Product Designer &amp; <br/>Service Planner</small><div>
         <h1>어제의 방식이 <br/>오늘의 최선이라고 <br/>생각하지 않습니다<em>.</em></h1>
         <p>익숙한 업무 방식에도 질문을 던지고, <br/>더 효율적인 과정과 나은 결과를 만들어가기 위해 노력합니다.</p>
-        <a className="jump" href="#Project">대표 프로젝트 보기 <em>↓</em></a>
       </div>
-      <Blueprint/>
     </section>
     <section id="Process">
       <h2>How I work<em>.</em></h2>
@@ -52,4 +48,5 @@ export default function Home(){
     </section>
   </div>
 }
+
 

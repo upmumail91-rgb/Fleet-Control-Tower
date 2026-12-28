@@ -1,0 +1,10 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+*.log
+.env*
+.vercel/
+docs/*
+!docs/07_화면설계서_Fleet_Control_Tower.md
+!docs/08_서비스정책_및_핵심기능명세_v0.2.md

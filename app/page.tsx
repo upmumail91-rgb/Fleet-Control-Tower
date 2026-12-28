@@ -29,7 +29,7 @@ export default function Home(){
       <Blueprint/>
     </section>
     <section id="Process">
-      <h2>How I work.</h2>
+      <h2>How I work<em>.</em></h2>
       <div className="steps">{steps.map(([label,title,body],i)=><div key={label}>
         <small>0{i+1} {label}</small><h3>{title}</h3><p>{body}</p>
       </div>)}</div>

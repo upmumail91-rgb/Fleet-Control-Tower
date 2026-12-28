@@ -1,8 +1,9 @@
+import {base} from "../path"
 const figma="https://www.figma.com/design/pfQUSsiKFHAHbIUQIGfswt/Untitled?node-id="
 export const metadata={title:"Fleet Control Tower · 나림"}
 export default function Fleet(){
   return <>
-    <section><a href="/#Project">← 프로젝트 목록</a>
+    <section><a href={base+"/#Project"}>← 프로젝트 목록</a>
       <h1>Fleet Control Tower</h1>
       <p>선대 운영 관제 및 AI 의사결정 지원 시스템</p>
       <small>개인 B2B 콘셉트 프로젝트 · 서비스 기획 / UX 설계</small>
@@ -18,7 +19,8 @@ export default function Fleet(){
     </section>
     <section id="docs"><h2>설계 자료</h2>
       {Object.entries({"화면설계서":"/fleet/screens","서비스 정책 및 핵심 기능명세 v0.2":"/fleet/policy","선대 관제와 우선순위별 대응":figma+"51-2","항만 혼잡과 운항 효율 개선":figma+"41-2","전체 와이어프레임":figma+"0-1"}).map(([label,url])=>
-      <a className="resource" key={url} href={url} target={url.startsWith("https")?"_blank":undefined} rel="noopener noreferrer">{label}<span>{url.startsWith("https")?"Figma ↗":"읽기 →"}</span></a>)}
+      <a className="resource" key={url} href={url.startsWith("/") ? base+url : url} target={url.startsWith("https")?"_blank":undefined} rel="noopener noreferrer">{label}<span>{url.startsWith("https")?"Figma ↗":"읽기 →"}</span></a>)}
     </section>
   </>
 }
+

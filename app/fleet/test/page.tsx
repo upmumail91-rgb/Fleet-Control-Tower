@@ -14,6 +14,10 @@ import "./demo.css"
 const colors=["#ce3029","#d96910","#168578","#475569","#9ca3af"]
 const congestionColor={원활:"#117565",보통:"#996000",혼잡:"#bc392b"}
 const modes=["운항 현황","연료 상태","탄소배출 상태"]
+const crew:Record<string,[string,string]>={
+  NOVA:["김도윤","이현우"],ATLAS:["정민준","최서진"],AURORA:["한지호","문재윤"],
+  ORION:["박준호","윤태민"],IRIS:["오승현","강지훈"],VEGA:["이정우","서민호"]
+}
 const levels=["즉각 확인","사전 대응","개선 기회","정상","판단 불가"]
 const line=(a:Point[])=>a.map(p=>p.join(",")).join(" ")
 const coord=(p:Point)=>"translate("+p.join(" ")+")"
@@ -183,6 +187,12 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       <div className="sim-metrics">{[["최근 위치",snapshot.positions.utc.slice(-5)+" UTC"],["연료 잔량",fuel(id)+" MT"],["운항 속도",velocity(id)+" kn"]].map(([a,b])=><div key={a}>{a}<strong>{b}</strong></div>)}</div>
       {incident&&<div className="sim-strip">{eventFor(id)[2]}</div>}
       {(stage==="info"||stage==="kept")&&<>
+        <section className="crew-info" aria-label={names[id]+" 긴급 연락처"}>
+          <div><strong>긴급 연락처</strong><small>가상 정보</small></div>
+          {crew[names[id]].map((name,i)=><div key={name}>
+            <span>{i===0?"선장":"기관사"}</span><b>{name}</b><span>+82 10-XXXX-{1100+id*100+i+1}</span>
+          </div>)}
+        </section>
         <div className="ship-trip">
           <div>{from} 출항 {local(out,from)} → {to} {efficiency?"외항 ":""}{ship.arrived?"도착":"예정"} {local(eta+delay(change),to)} · 현지</div>
           <div>{efficiency?"접안":"도착"} 예상 잔량 {reserve(id)} MT · 누적 CO₂ {carbon(id)} t 추정</div>
@@ -302,6 +312,10 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     </div>
     {wins.map(windowCard)}
     {limit&&<button className="sim-toast" onClick={()=>warn(false)}>정보 창은 최대 5개입니다. 열린 창을 하나 닫아주세요. ×</button>}
+    <button className="mobile-launch" aria-expanded={phone>=0} onClick={()=>setPhone(phone>=0?-1:Math.max(0,id))}>
+      <svg aria-hidden="true" width="16" height="18" viewBox="0 0 16 20" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="2" y="1" width="12" height="18" rx="2.5"/><path d="M6 16h4"/></svg>
+      선박 모바일{phone>=0?" 닫기":""}
+    </button>
     <div className="sim-zoom panel"><button onClick={()=>zoomBy(1.3)}>＋</button><button onClick={()=>zoomBy(.77)}>−</button><button onClick={()=>{scale(1);pan(home)}}>전체</button></div>
     <div className="sim-legend panel">{levels.map((l,i)=><span key={l}><i style={{background:colors[i]}}/>{l}</span>)}</div>
     {wins.length>0&&<div className="win-dock">{wins.map(a=><button key={a.id} aria-pressed={a.id===id&&!a.mini} onClick={()=>focus(a.id,true)}>{a.mini?"+ ":""}{names[a.id]}</button>)}

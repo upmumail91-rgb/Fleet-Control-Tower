@@ -154,3 +154,15 @@ body:has(.sim)>:is(header,footer,.back-top),.fleet-shell:has(.sim)>:not(.sim){di
 
 .sim .jit-summary{background:#e2f4ed;color:#155e4b;padding:10px;border-radius:6px;line-height:1.6}
 .sim .sim-controls>span{padding:0 6px;font-size:12px}
+
+.sim .mobile-launch{position:absolute;right:var(--pad);bottom:146px;display:flex;align-items:center;justify-content:center;gap:6px;background:white;border-color:#cbd1d5;font-weight:600;font-size:13px;padding:10px 14px;border-radius:7px;box-shadow:0 2px 6px #2532420d}
+.crew-info{background:#f2f5f7;border-radius:6px;padding:9px 10px;font-size:13px;font-variant-numeric:tabular-nums}
+.crew-info>div{display:flex;align-items:center;gap:8px}
+.crew-info>div+div{margin-top:4px}
+.crew-info span:first-child{min-width:3em;color:#556575}
+.crew-info :last-child:is(span,small){margin-left:auto}
+.crew-info small{color:#56616d}
+@media(max-width:900px){
+ .sim .mobile-launch{left:10px;right:auto;bottom:auto;top:98px;padding:8px;font-size:12px}
+ .sim .sim-zoom{top:145px}
+}

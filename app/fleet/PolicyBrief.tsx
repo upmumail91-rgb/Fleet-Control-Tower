@@ -19,7 +19,7 @@ export default function PolicyBrief(){
     return ()=>window.removeEventListener("hashchange",followLink)
   },[])
   return <div className="fleet-policy policy-brief">
-    <div className="policy-tools"><button onClick={()=>setOpen(all?[]:policies.map((_,i)=>i))}>{all?"전체 닫기":"전체 열기"}</button></div>
+    <div className="policy-tools"><span>본 프로젝트는 핵심 업무 흐름을 검증하기 위한 데모로, 실제 서비스 운영에 필요한 전체 정책 중 주요 기능과 직접 관련된 기준을 선별하여 작성했습니다.</span><button onClick={()=>setOpen(all?[]:policies.map((_,i)=>i))}>{all?"전체 닫기":"전체 열기"}</button></div>
     {policies.map(({id,title,sections},i)=>{
       const expanded=open.includes(i)
       return <div className="policy-item" id={"policy-"+id} key={id}>

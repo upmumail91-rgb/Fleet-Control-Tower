@@ -47,7 +47,8 @@ export function useFleet(time:number,scenario:number,change:Change|undefined,run
           let last=initial[k].time,busy=false,failures=0
           timers.push(window.setInterval(async()=>{
             const {time:t,running,speed}=clock.current
-            if(busy||failures>3||(!failures&&(!running||t===last||(t<900&&t-last+.001<Math.max(intervals[k],speed)))))return
+            const portUpdate=scenario===5&&k==="ports"&&last< -150&&t>=-150
+            if(busy||failures>3||(!failures&&!portUpdate&&(!running||t===last||(t<900&&t-last+.001<Math.max(intervals[k],speed)))))return
             busy=true
             try{
               const sample=await read(k,t)

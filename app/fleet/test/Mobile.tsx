@@ -4,7 +4,7 @@ import type {Data} from "./feeds"
 import {local,kinds,workFor} from "./work"
 import "./mobile.css"
 
-type Props={id:number;select:(id:number)=>void;fleet:Data["plans"];equipment:Data["equipment"];ships:Data["positions"];time:number;done:string[];stage:string;option:number;target:number}
+type Props={onDecision:(reason:string)=>void;id:number;select:(id:number)=>void;fleet:Data["plans"];equipment:Data["equipment"];ships:Data["positions"];time:number;done:string[];stage:string;option:number;target:number}
 const titles=["운항 현황","운항 정보 보고","변경 계획 확인","요청 및 회신","작업 일정"]
 const types=["정기","이상","입출항","급유"]
 const stamp=(t:number)=>new Date(Date.UTC(2026,11,27,12)+Math.floor(t*60)*60000).toISOString().slice(0,16)
@@ -58,7 +58,7 @@ export default function Mobile(props:Props){
   </aside>
 }
 
-function Vessel({id,active,fleet,ships,equipment,time,done,stage,option,target}:Props&{active:boolean}){
+function Vessel({onDecision,id,active,fleet,ships,equipment,time,done,stage,option,target}:Props&{active:boolean}){
   const [page,go]=useState(0),[back,origin]=useState(0),[kind,choose]=useState(0)
   const [history,record]=useState<{message:string;details:string[]}[]>([]),[notice,notify]=useState("")
   const [finished,finish]=useState<string[]>([]),[job,open]=useState("")
@@ -67,11 +67,12 @@ function Vessel({id,active,fleet,ships,equipment,time,done,stage,option,target}:
   const [drafts,save]=useState<number[]>([])
   const scroll=useRef<HTMLDivElement>(null)
   const now=hour(time),[from,to,out,eta]=fleet.trips[id],ship=ships[id],eq=equipment[id],change=fleet.changes[id]
+  const jit=fleet.jit&&id===3
   const sent=id===target&&["waiting","approved","review"].includes(stage)&&id!==4
-  const plan=!change&&(sent||(id===0&&stage!=="kept"&&!ship.arrived))
+  const plan=!change&&(sent||(!fleet.jit&&id===0&&stage!=="kept"&&!ship.arrived))
   const variant=sent&&option===2?"C":"B",extra=variant==="B"?4:10
   const planKey=(sent?"web":"sample")+variant
-  const response=sent&&stage==="approved"?"수신 확인 · 승인 대기":sent&&stage==="review"?"재검토 요청":answers[planKey]
+  const response=sent&&stage==="approved"?"수신 확인 · 승인 대기":sent&&stage==="review"?"재검토 요청":jit?undefined:answers[planKey]
   const request=id===1||id===4
   const jobs=workFor(fleet.schedules[id],eta,delay(change),[...done,...finished])
   const pending=jobs.filter(j=>!j.complete)
@@ -82,26 +83,26 @@ function Vessel({id,active,fleet,ships,equipment,time,done,stage,option,target}:
     const message="M-"+String(history.length+1).padStart(3,"0")+" · "+text+" · "+date(now)+" UTC"
     record(old=>[{message,details},...old]);notify(message)
   }
-  function respond(key:string,text:string,details:string[]=[]){answer(old=>({...old,[key]:text}));ask("");log(text,details)}
+  function respond(key:string,text:string,details:string[]=[]){if(jit&&key===planKey)onDecision(text.startsWith("재검토")?text:"");answer(old=>({...old,[key]:text}));ask("");log(text,details)}
   const points=(line:number[][])=>line.map(p=>p.join(",")).join(" ")
   const route=<details><summary>항로 보기</summary><svg viewBox="245 245 920 710" aria-label="계획 항로와 실제 항적">
     <polyline points={points(change?.route??fleet.plans[id])} fill="none" stroke="#73869a" strokeWidth="9" strokeDasharray="16 9"/>
     <polyline points={points(ship.history)} fill="none" stroke="#14776d" strokeWidth="10"/>
-    {page===2&&id!==0&&<polyline points={points(proposal(id,ship.history,option))} fill="none" stroke="#c74e1b" strokeWidth="8" strokeDasharray="10 5"/>}
+    {page===2&&!jit&&id!==0&&<polyline points={points(proposal(id,ship.history,option))} fill="none" stroke="#c74e1b" strokeWidth="8" strokeDasharray="10 5"/>}
     <circle cx={ship.p[0]} cy={ship.p[1]} r="18" fill="#df5724"/>
-  </svg>점선 계획 항로 · 실선 실제 항적 · 주황색 현재 위치{page===2&&(id===0?" · 감속안은 동일 항로 유지":" · 주황 점선 변경안")}</details>
+  </svg>점선 계획 항로 · 실선 실제 항적 · 주황색 현재 위치{page===2&&(jit||id===0?" · 감속안은 동일 항로 유지":" · 주황 점선 변경안")}</details>
   return <div className="vp-app" hidden={!active}>
     <div className="vp-title"><strong>{titles[page]}</strong><small>M0{page+1}</small></div>
     <small>선내 {date(now+offset)} (UTC+{offset})　/　{date(now)} UTC</small>
     <div className="vp-body" ref={scroll}>
       {page===0&&<>
         {plan&&<section><strong>{sent?"전달된 변경안":"예시 변경안"} {variant} · {response||"수신 확인 대기"}</strong>
-          <p>{to} 입항 {extra}시간 지연 예상</p><button className="vp-main" onClick={()=>roll(2)}>변경 계획 확인</button></section>}
+          <p>{jit?"18 → 15 kn · 부산 외항 16:00 도착":to+" 입항 "+extra+"시간 지연 예상"}</p><button className="vp-main" onClick={()=>roll(2)}>변경 계획 확인</button></section>}
         <section><strong>{from} → {to}</strong>
-          <p>출항 실적 <b>{local(out,from)} 현지</b></p><p>입항 {ship.arrived?"실적":"예정"} <b>{local(eta+delay(change),to)} 현지</b></p>
+          <p>출항 실적 <b>{local(out,from)} 현지</b></p><p>{jit?"외항 도착":"입항"} {ship.arrived?"실적":"예정"} <b>{local(eta+delay(change),to)} 현지</b></p>
           <p>현재 속력 <b>{ship.arrived?0:ship.speed} kn</b></p>{route}</section>
         <section><strong>연료 및 배출량</strong><p>현재 잔량 <b>{eq.fuel} MT</b></p><p>출항 후 소비량 <b>{eq.consumed} MT</b></p>
-          <p>도착 예상 잔량 <b>{eq.reserve} MT</b></p><p>항차 누적 CO₂ <b>{eq.carbon} t · 추정</b></p>
+          <p>{jit?"접안":"도착"} 예상 잔량 <b>{eq.reserve} MT</b></p><p>항차 누적 CO₂ <b>{eq.carbon} t · 추정</b></p>
           <details><summary>출처 보기</summary>모의 선박 장비 API · 누적 소비량 × 가상 배출계수 3.114</details></section>
         <section><strong>작업 예정 {pending.length}건</strong>{kinds.map(k=>{
           const item=pending.find(j=>j.kind===k)
@@ -117,14 +118,15 @@ function Vessel({id,active,fleet,ships,equipment,time,done,stage,option,target}:
           send={details=>{save(old=>old.filter(v=>v!==i));log(t+" 보고 모의 접수",details)}}/>:null}</div>)}
       </div>
       {page===2&&plan&&<>
-        <section><strong>{id===0?"감속":id===3?"입항 조정":"우회"}안 {variant} · {response||"수신 확인 대기"}</strong><p>최종 승인 전까지 기존 계획 유지</p></section>
+        <section><strong>{jit||id===0?"감속":id===3?"입항 조정":"우회"}안 {variant} · {response||"수신 확인 대기"}</strong><p>최종 승인 전까지 기존 계획 유지</p></section>
         <section><strong>{from} → {to} · 항구 현지 시각</strong>
         <table><thead><tr><th>비교 항목</th><th>현재</th><th>변경안 {variant}</th></tr></thead>
-        <tbody><tr><td>입항 예정</td><td>{local(eta,to)}</td><td>{local(eta+extra,to)}</td></tr>
-        <tr><td>예상 소비</td><td>{id===0?480:120} MT</td><td>{id===0?(extra===4?440:420):(extra===4?128:142)} MT</td></tr>
-        <tr><td>도착 잔량</td><td>{eq.reserve} MT</td><td>{eq.reserve+(id===0?(extra===4?40:60):(extra===4?-8:-22))} MT</td></tr></tbody></table>
+        <tbody><tr><td>{jit?"외항 도착":"입항 예정"}</td><td>{local(eta,to)}</td><td>{local(eta+extra,to)}</td></tr>
+        {jit&&<tr><td>속력</td><td>18 kn</td><td>15 kn</td></tr>}
+        <tr><td>예상 소비</td><td>{id===0?480:120} MT</td><td>{jit?102:id===0?(extra===4?440:420):(extra===4?128:142)} MT</td></tr>
+        <tr><td>{jit?"접안 잔량":"도착 잔량"}</td><td>{eq.reserve} MT</td><td>{eq.reserve+(jit?18:id===0?(extra===4?40:60):(extra===4?-8:-22))} MT</td></tr></tbody></table>
         {route}</section>
-        <section><strong>선박 확인 사항</strong><p>{id===0?"연료 절감을 위한 감속":"운항 위험 대응"} · 입항 {extra}시간 지연 예상</p>
+        <section><strong>선박 확인 사항</strong>{jit&&<p>선식 17:00 · 접안 18:00 유지 · 18 MT 절감 예상</p>}<p>{jit||id===0?"연료 절감을 위한 감속":"운항 위험 대응"} · 입항 {extra}시간 지연 예상</p>
         <p>기상과 연료, 접안 가능 시각 확인</p><button onClick={()=>work(pending[0]?.key||"")}>작업 일정 확인</button></section>
         {!response&&!confirm&&<><button className="vp-main" onClick={()=>ask("ack")}>수신 확인</button><button onClick={()=>ask("review")}>재검토 요청</button></>}
         {confirm==="ack"&&<section>변경안 {variant}의 수신을 확인할까요?<button className="vp-main" onClick={()=>respond(planKey,"수신 확인 · 승인 대기")}>확인</button><button onClick={()=>ask("")}>취소</button></section>}
@@ -154,6 +156,7 @@ function Vessel({id,active,fleet,ships,equipment,time,done,stage,option,target}:
         {jobs.map(j=><section key={j.key}>
           <button className="vp-line" aria-expanded={job===j.key} onClick={()=>open(job===j.key?"":j.key)}>{j.kind}<b>{j.complete?"완료":j.conflict?"재확인 필요":"확정"} {job===j.key?"−":"＋"}</b></button>
           {job===j.key&&<><p>{j.place}</p><p>{local(j.at,to)} 현지 / {date(j.at)} UTC</p><p>{j.company}</p><p>{j.detail}</p>
+            {jit&&plan&&<p>감속안 적용 시 외항 도착 16:00 · 작업까지 1시간 여유</p>}
             {plan&&!j.complete&&j.arrival+extra>=j.at&&<p className="vp-alert">변경안 {variant} 적용 시 {j.offshore?"외항":"항구"} 도착 예상 {local(j.arrival+extra,to)} · 예약 재확인 필요</p>}
             {!j.complete&&<form onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);if(!String(data.get("place")).trim()||data.getAll("amount").every(v=>Number(v)===0))return notify("작업 장소와 실제 수량 또는 인원을 확인하세요");finish([...finished,j.key]);log(j.kind+" 완료 보고",summary(e.currentTarget))}}>
               <label>실제 작업 장소<input name="place" required defaultValue={j.place}/></label>
@@ -166,7 +169,7 @@ function Vessel({id,active,fleet,ships,equipment,time,done,stage,option,target}:
       </>}
     </div>
     {notice&&<div className="vp-notice" role="status">{notice}</div>}
-    <small>모의 전송 · 이 데모의 모바일 창에만 기록됩니다</small>
+    <small>{jit?"변경안 응답은 현재 관제 화면에 반영됩니다":"모의 전송 · 이 데모의 모바일 창에만 기록됩니다"}</small>
     <div className="vp-tabs vp-nav">{["운항 현황","정보 보고","요청/계획"].map((s,i)=><button key={s} aria-pressed={(page===4?0:page===2?3:page)===[0,1,3][i]} onClick={()=>{roll([0,1,3][i]);if(i===2)tab(request?1:0)}}>{s}{i===1&&drafts.length?" · "+drafts.length:""}</button>)}</div>
   </div>
 }

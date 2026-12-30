@@ -47,9 +47,10 @@ export default function Schedule({fleet,initial,done,finish,preview,time,scenari
       <td>{active.length?active.length+"건 · "+active.map(j=>j.kind).join(", "):"없음"}</td></>}
       <td>{state}{conflict&&<em>{pending?"충돌 예상":"작업 재확인 필요"}</em>}</td></tr>
       {row===i&&<tr className="expanded-trip"><td colSpan={timeline?4:6}><div className="sched-details">
-        <strong>{names[i]} · {extra?"변경 계획 v2":"선사 계획 v1"} {i===scenario?" · "+events[i][0]:""}</strong>
+        <strong>{names[i]} · {extra?"변경 계획 v2":"선사 계획 v1"} {i===scenario?" · "+(fleet.jit?"운항 효율 개선":events[i][0]):""}</strong>
+        {fleet.jit&&i===3&&<div>부산 접안 {stamp(21,to)} · 대기 {extra||pending?2:6}시간 {extra?"· 예상 절감 $10,800":""}</div>}
         <div>{stamp(out,from)}　{from} 출항 완료</div>
-        <div>{stamp(arrival,to)}　{to} 입항 {now>=arrival?"완료":"예정"} {extra>0&&" · 기존 "+stamp(eta,to)}</div>
+        <div>{stamp(arrival,to)}　{to} {fleet.jit&&i===3?"외항 도착":"입항"} {now>=arrival?"완료":"예정"} {extra>0&&" · 기존 "+stamp(eta,to)}</div>
         <div className="job-summary">{kinds.map(k=><span key={k}>{k} <b>{active.some(j=>j.kind===k)?"있음":"없음"}</b></span>)}</div>
         {pending>0&&<strong>대안 {pending===4?"B":"C"} 검토 중 · 입항 예상 {stamp(eta+pending,to)} · 기존 예약 유지</strong>}
         {jobs.map(j=><div className="job-item" key={j.key}>

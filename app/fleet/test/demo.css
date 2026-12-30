@@ -156,3 +156,6 @@ body:has(.sim)>:is(header,footer,.back-top),.fleet-shell:has(.sim)>:not(.sim){di
 .sim .plan-confirm button{padding:10px 18px}
 .sim .sim-hud th button[aria-pressed=true]{background:#30363c;color:white}
 .sim .sim-hud th button{white-space:nowrap;font-size:12px}
+
+.sim .jit-summary{background:#e2f4ed;color:#155e4b;padding:10px;border-radius:6px;line-height:1.6}
+.sim .sim-controls>span{padding:0 6px;font-size:12px}

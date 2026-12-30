@@ -15,6 +15,7 @@ const dataLinks:Record<string,string>={
   "W01-V01":"연료 기록과 항차별 소비 계획을 비교해 도착 시 잔량을 예상합니다. 계산에 필요한 값이 빠지면 ‘미산정’으로 표시합니다.",
   "W01-V02":"기상 API에서 항로 구간별 예보를 받아 선박이 해당 구간을 지날 시각과 대조합니다.",
   "W01-V03":"선박 담당자가 보낸 이상 보고를 선박 ID로 연결해 발생 시각과 보고 내용을 함께 보여줍니다.",
+  "W01-V05":"터미널 회신과 선박별 도착 예상을 대조합니다. 속력별 운항·대기 소비량에 연료 단가를 적용하고 외항 작업 시각과 접안 여유를 확인합니다.",
   "W01-V04":"상용 항만 API(예: 컨테이너선 대상 Portcast)에서 대기 척수와 기간별 대기시간을 조회합니다. 연동이 어려우면 AIS의 대기 구역 진입·접안 기록으로 추정하고, 항만 대리점과 선박의 보고로 보완합니다. 개별 접안 가능 시각은 터미널이나 대리점에서 별도로 확인합니다.",
   "W01-D01":"기항 순서와 항구별 급유·접안 가능 정보를 항차에 연결해 대안별 도착 시각, 연료 소비량, 탄소배출량을 비교합니다.",
   "W01-D02":"계획 전달 API로 대상 선박에 확정안을 보내고, 전송 결과와 선박의 확인 응답을 구분해 표시합니다.",
@@ -29,7 +30,7 @@ function Board({sheet}:{sheet:Sheet}){
   const [expanded,setExpanded]=useState<number[]>([0])
   const all=expanded.length===sheet.items.length
   const phone=sheet.id.startsWith("M")
-  const src=base+"/fleet-boards/"+sheet.file+"?rev=operations-1"
+  const src=base+"/fleet-boards/"+sheet.file+"?rev=jit-1"
   const title=sheet.id+" · "+sheet.name
   const toggleLabel=all?"전체 닫기":"전체 열기"
 

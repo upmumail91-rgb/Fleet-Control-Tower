@@ -1,11 +1,12 @@
 "use client"
 import {Fragment,useState,useRef,useEffect} from "react"
-import {Change,names,trips,date,delay,hour,events} from "./model"
+import {Change,date,delay,hour,events} from "./model"
 import {workFor,kinds,local} from "./work"
 import "./schedule.css"
 
-type Props={initial:number;done:string[];finish:(key:string)=>void;preview:number;time:number;scenario:number;changes:Record<number,Change>;onMap?:(id:number)=>void;close?:()=>void}
-export default function Schedule({initial,done,finish,preview,time,scenario,changes,onMap,close}:Props){
+type Props={fleet:import("./feeds").Data["plans"];initial:number;done:string[];finish:(key:string)=>void;preview:number;time:number;scenario:number;changes:Record<number,Change>;onMap?:(id:number)=>void;close?:()=>void}
+export default function Schedule({fleet,initial,done,finish,preview,time,scenario,changes,onMap,close}:Props){
+  const {trips,names,schedules}=fleet
   const dialog=useRef<HTMLDialogElement>(null)
   const [term,search]=useState(names[initial]??""),[filter,setFilter]=useState("전체"),[row,expand]=useState(initial)
   const [zone,setZone]=useState("local"),[kind,setKind]=useState("전체 작업"),[day,setDay]=useState("")
@@ -16,7 +17,7 @@ export default function Schedule({initial,done,finish,preview,time,scenario,chan
   const rows=trips.map(([from,to,out,eta],i)=>{
     const extra=delay(changes[i]),arrival=eta+extra
     const pending=i===scenario&&!extra?preview:0
-    const jobs=workFor(i,extra||pending,done)
+    const jobs=workFor(schedules[i],eta,extra||pending,done)
     const active=jobs.filter(j=>!j.complete)
     const conflict=active.some(j=>j.conflict)
     const state=now>=arrival?"입항 완료":i===scenario&&i===4?"점검 중":extra?"일정 변경":i===scenario?"확인 필요":"정상"

@@ -5,14 +5,11 @@ import {local,kinds,workFor} from "./work"
 import {delay} from "./model"
 import Schedule from "./Schedule"
 import {base} from "../../path"
-import {Change,Point,events,movement,names,plans,ports,proposal,scenarios,date,hour,trips} from "./model"
+import {Change,Point,events,proposal,scenarios,date,hour,names as scenarioNames} from "./model"
+import {useFleet,interpolate,labels as feeds,keys,intervals} from "./useFleet"
 import "./demo.css"
 
 const colors=["#ce3029","#d96910","#168578","#475569","#9ca3af"]
-// 시연용 항만별 혼잡도
-const congestion:Record<string,"원활"|"보통"|"혼잡">={
-  상하이:"보통",부산:"혼잡",칭다오:"원활",오사카:"보통",요코하마:"원활",가오슝:"원활"
-}
 const congestionColor={원활:"#117565",보통:"#996000",혼잡:"#bc392b"}
 const modes=["운항 현황","연료 상태","탄소배출 상태"]
 const levels=["즉각 확인","사전 대응","개선 기회","정상","판단 불가"]
@@ -27,7 +24,7 @@ export default function Test(){
   return <div className="scenario-list">
     <h2>관제 시나리오</h2><p>모의 선박 6척으로 관제 업무를 체험해 보세요. 시나리오마다 한 가지 상황에 집중할 수 있습니다.</p>
     {scenarios.map(({title,task,id},i)=><button key={title} onClick={()=>pick(i)}>
-      <span>0{i+1}</span><strong>{title}</strong><span>{id<0?"전체 선대":names[id]}</span><span>{task}</span><b>데모 실행 ↗</b>
+      <span>0{i+1}</span><strong>{title}</strong><span>{id<0?"전체 선대":scenarioNames[id]}</span><span>{task}</span><b>데모 실행 ↗</b>
     </button>)}
   </div>
 }
@@ -44,7 +41,10 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
   const [weather,setWeather]=useState(true),[traffic,setTraffic]=useState(true),[layers,setLayers]=useState(false)
   const [showRoutes,setShowRoutes]=useState(true)
   const [routes,show]=useState([true,target===1,false])
-  const [changes,apply]=useState<Record<number,Change>>({})
+  const [approved,apply]=useState<Change>()
+  const [network,toggleNetwork]=useState(false)
+  const running=!paused&&!intro&&schedule===null
+  const {snapshot,errors,offline,syncing,retry}=useFleet(time,target,approved,running,speed)
   const [stages,update]=useState<Record<number,Stage>>({})
   const [options,choose]=useState<Record<number,number>>({})
   const [seen,read]=useState(false),[queue,openQueue]=useState(true),[tab,filter]=useState(0)
@@ -56,26 +56,29 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     return ()=>{window.removeEventListener("resize",measure);document.removeEventListener("fullscreenchange",measure)}
   },[])
   useEffect(()=>{
-    if(paused||intro||schedule!==null)return
+    if(!running||syncing||errors.length)return
     const timer=setInterval(()=>tick(t=>Math.min(900,t+.1*speed)),100)
     return ()=>clearInterval(timer)
-  },[paused,speed,intro,schedule])
-  const ships=names.map((_,i)=>movement(i,time,target,changes[i]))
+  },[running,speed,syncing,errors.length])
+  if(!snapshot||syncing)return <div className="sim"><div className="sim-guide"><div role="status">
+    <h2>{errors.length?"모의 API 연결 실패":"관제 데이터 수신 중"}</h2>
+    <p>모의 선박 6척 · 위치, 장비, 기상, 항만, 운항 계획</p>
+    <button onClick={leave}>목록</button>{errors.length>0&&<button onClick={retry}>다시 연결</button>}
+  </div></div></div>
+  const {names,plans,trips,changes,schedules}=snapshot.plans.data
+  const ships=interpolate(snapshot.positions,time)
+  const ports:Record<string,Point>=Object.fromEntries(snapshot.ports.data.map(r=>[r.name,r.point]))
+  const congestion=Object.fromEntries(snapshot.ports.data.map(r=>[r.name,r.status]))
+  const {danger,forecasts}=snapshot.weather.data
   const id=wins.filter(win=>!win.mini).at(-1)?.id??target
   const ship=ships[id],change=changes[id],incident=id===target&&id>=0
   const preview=incident&&!change&&id!==4&&!ship.arrived?proposal(id,ship.history,options[id]||1):null
   const level=(i:number)=>i!==target?3:i===0||i===4?0:1
   const color=(i:number)=>colors[level(i)]
-  const reserve=(i:number)=>i===0?(changes[i]?(changes[i].option===1?170:190):130):610+i*7-(changes[i]?(changes[i].option===1?128:142):120)
-  function fuel(i:number){
-    const start=610+i*7,eta=trips[i][3],change=changes[i]
-    const at=change?hour(change.at):0
-    const before=start-(i===0?480:120)*at/eta
-    const progress=Math.min(1,(hour(time)-at)/(eta+delay(change)-at))
-    return Math.round(before+(reserve(i)-before)*progress)
-  }
-  const carbon=(i:number)=>((670+i*7-fuel(i))*3.114).toFixed(1)
-  const velocity=(i:number)=>ships[i].arrived?0:changes[i]&&i===0?(changes[i].option===1?14:11):i===0?14.2:18
+  const reserve=(i:number)=>snapshot.equipment.data[i].reserve
+  const fuel=(i:number)=>snapshot.equipment.data[i].fuel
+  const carbon=(i:number)=>snapshot.equipment.data[i].carbon
+  const velocity=(i:number)=>ships[i].arrived?0:ships[i].speed
   function status(i:number){
     if(i!==target)return ships[i].arrived?"입항 완료":"정상 운항"
     if(changes[i])return "v2 적용 · 후속 확인"
@@ -114,7 +117,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     else if(name)focus(names.indexOf(name),true)
   }
   const zoomBy=(factor:number)=>scale(v=>Math.max(.3,Math.min(5,v*factor)))
-  const danger=target===2
+
   const offsetX=w/2-center[0]*ratio,offsetY=h/2-center[1]*ratio
   const visiblePorts=traffic&&(!small||zoom>1.8)?Object.entries(ports):[]
   const labels:Point[]=[]
@@ -143,8 +146,8 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       update(old=>({...old,[id]:state}))
     }
     const [from,to,out,eta]=trips[id]
-    const jobs=workFor(id,delay(change),done).filter(j=>!j.complete)
-    const conflicts=workFor(id,option===1?4:10,done).filter(j=>j.conflict)
+    const jobs=workFor(schedules[id],eta,delay(change),done).filter(j=>!j.complete)
+    const conflicts=workFor(schedules[id],eta,option===1?4:10,done).filter(j=>j.conflict)
     const width=win.height?316:stage==="compare"||stage==="send"?454:316
     const left=Math.max(4,Math.min(win.left,w-width-12)),top=Math.max(4,Math.min(win.top,h-(win.height?125:235)))
     return <aside key={id} aria-label={names[id]+" 선박 정보"} className={"sim-hud panel"+(active?" current":"")}
@@ -163,7 +166,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
         <button aria-label={names[id]+" 닫기"} onClick={()=>{setWins(wins.filter(a=>a.id!==id));warn(false);highlight(-1)}}>×</button>
       </div>
       <strong>{status(id)} · {trips[id][0]} → {trips[id][1]}</strong>
-      <div className="sim-metrics">{[["최근 위치",date(hour(time)).slice(-5)+" UTC"],["연료 잔량",fuel(id)+" MT"],["운항 속도",velocity(id)+" kn"]].map(([a,b])=><div key={a}>{a}<strong>{b}</strong></div>)}</div>
+      <div className="sim-metrics">{[["최근 위치",snapshot.positions.utc.slice(-5)+" UTC"],["연료 잔량",fuel(id)+" MT"],["운항 속도",velocity(id)+" kn"]].map(([a,b])=><div key={a}>{a}<strong>{b}</strong></div>)}</div>
       {incident&&<div className="sim-strip">{events[id][2]}</div>}
       {stage==="info"&&<>
         <div className="ship-trip">
@@ -172,7 +175,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
           <div className="job-summary">{kinds.map(k=><span key={k}>{k} <b>{jobs.some(j=>j.kind===k)?"있음":"없음"}</b></span>)}</div>
           <button onClick={()=>calendar(id)}>작업 예정 {jobs.length}건　{jobs.some(j=>j.conflict)?"재확인 필요 ":""}›</button>
         </div>
-        {id===2&&incident&&<ForecastExample/>}
+        {id===2&&incident&&<ForecastExample forecasts={forecasts}/>}
         {incident&&<p>{events[id][1]} · 12:00 UTC 발생</p>}
         {id===1&&incident&&<p>허용 범위 밖 항적을 빨간색으로 표시했습니다. 원래 항로와 우회안을 비교하세요.</p>}
         {id===0&&incident&&<p>기준 소비량 400 MT · 예상 소비량 {change?(change.option===1?440:420):480} MT</p>}
@@ -193,7 +196,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       </>}
       {stage==="waiting"&&<><p>변경안 {option===1?"B":"C"} 전달 완료 · 모의 선박 응답을 선택하세요.</p><button onClick={()=>next("review")}>재검토 요청</button><button className="primary" onClick={()=>next("approved")}>선박 수신 확인</button></>}
       {stage==="review"&&<><p>{id===4?"점검 결과 대기 중":"선박에서 일정 재검토를 요청했습니다."}</p>{id!==4&&<button onClick={()=>next("compare")}>대응안 다시 검토</button>}</>}
-      {stage==="approved"&&<><p>수신 확인 완료 · 협의와 승인이 완료된 상황을 시연합니다.</p><button disabled={!preview} className="primary" onClick={()=>{if(preview){apply({...changes,[id]:{at:time,route:preview,option}});next("info");setShowRoutes(true);show([true,true,true]);pause(false)}}}>모의 승인 후 변경 항로 적용</button></>}
+      {stage==="approved"&&<><p>수신 확인 완료 · 협의와 승인이 완료된 상황을 시연합니다.</p><button disabled={!preview} className="primary" onClick={()=>{if(preview){apply({at:time,route:preview,option});next("info");setShowRoutes(true);show([true,true,true]);pause(false)}}}>모의 승인 후 변경 항로 적용</button></>}
     </aside>
   }
   return <div className="sim">
@@ -270,8 +273,18 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     {wins.length>0&&<div className="win-dock">{wins.map(a=><button key={a.id} aria-pressed={a.id===id&&!a.mini} onClick={()=>focus(a.id,true)}>{a.mini?"+ ":""}{names[a.id]}</button>)}
       {!small&&<button onClick={arrange}>창 정리</button>}<button onClick={()=>{setWins([]);warn(false);highlight(-1)}}>모두 닫기</button>
     </div>}
+    {(network||errors.length>0)&&<section className="feed-status panel" aria-label="모의 API 연동 현황">
+      <div><strong>데이터 연동 현황</strong><button onClick={()=>toggleNetwork(false)} disabled={!!errors.length}>닫기 ×</button></div>
+      <small>1배속 갱신 주기 · 모의 관측 시각(UTC)</small>
+      {keys.map(k=><div key={k}><span>{feeds[k]}</span><small>{intervals[k]?intervals[k]+"초":"변경 시"}</small>
+        <b>{errors.includes(k)?"수신 지연":snapshot[k].utc}</b></div>)}
+      <p>동중국해 · {forecasts[0].wind} kn / {forecasts[0].wave} m (ECMWF)</p>
+      {snapshot.ports.data.map(r=><div key={r.name}><span>{r.name} · {r.status}</span><span>대기 {r.waiting}척</span><span>{r.berth} 접안 예상</span></div>)}
+      {errors.length>0&&<p role="alert">{offline?"연결을 복구하지 못했습니다.":"마지막 수신값으로 일시 정지했습니다. 자동 재연결 중입니다."}{offline&&<button onClick={retry}>다시 연결</button>}</p>}
+    </section>}
     <div className="sim-controls panel">
       <b>DEMO　{scene.title}</b>
+      <button className="feed-button" aria-expanded={network} onClick={()=>toggleNetwork(!network)}>{errors.length?"수신 지연":"모의 API"} {network?"−":"＋"}</button>
       <button onClick={()=>pause(!paused)}>{paused?"▶ 재생":"Ⅱ 일시정지"}</button>
       <select aria-label="배속" value={speed} onChange={e=>setSpeed(+e.target.value)}>{[1,2,4,30,60].map(x=><option key={x} value={x}>{x}×</option>)}</select>
       <button onClick={restart}>↻ 다시 시작</button>
@@ -280,7 +293,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       <button onClick={leave}>종료 ×</button>
     </div>
     {intro&&<div className="sim-guide"><div><small>DEMO　0{index+1}　/　{target<0?"전체 선대":names[target]}</small><h2>{scene.title}</h2><p>{scene.task}</p><p>시연용 모의 데이터이며 실제 선박에 전송되지 않습니다.</p><button onClick={leave}>목록</button> <button className="primary" autoFocus onClick={()=>{guide(false);if(small)openQueue(target>=0)}}>테스트 시작 →</button></div></div>}
-    {schedule!==null&&<Schedule initial={schedule} done={done} finish={key=>complete(prev=>prev.includes(key)?prev:[...prev,key])} preview={target>=0&&["compare","send","waiting","approved"].includes(stages[target])?(options[target]===2?10:4):0} scenario={target} changes={changes} time={time} close={()=>calendar(null)} onMap={i=>{calendar(null);focus(i,true)}}/>}
+    {schedule!==null&&<Schedule fleet={snapshot.plans.data} initial={schedule} done={done} finish={key=>complete(prev=>prev.includes(key)?prev:[...prev,key])} preview={target>=0&&["compare","send","waiting","approved"].includes(stages[target])?(options[target]===2?10:4):0} scenario={target} changes={changes} time={time} close={()=>calendar(null)} onMap={i=>{calendar(null);focus(i,true)}}/>}
   </div>
 }
 

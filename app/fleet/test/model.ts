@@ -64,7 +64,7 @@ export function movement(id:number,t:number,scenario:number,change?:Change){
   const history=trace(path,offset),p=history[history.length-1]
   const sample=(d:number)=>trace(path,Math.max(0,d)).slice(-1)[0]
   const a=sample(offset-8),b=sample(offset+8)
-  return {p,history,path,angle:Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI,arrived:hour(t)>=eta+delay(change)}
+  return {p,history,path,offset,angle:Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI,arrived:hour(t)>=eta+delay(change)}
 }
 export function proposal(id:number,history:Point[],option:number):Point[]{
   const [x,y]=history[history.length-1]

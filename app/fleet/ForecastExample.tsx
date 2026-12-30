@@ -1,13 +1,7 @@
 "use client"
 import {useState} from "react"
 
-const forecasts=[
-  {name:"ECMWF",wave:3.2,wind:27,issued:"00:00"},
-  {name:"NOAA",wave:4.5,wind:37,issued:"06:00"},
-  {name:"JMA",wave:3.8,wind:31,issued:"06:00"},
-]
-
-export default function ForecastExample(){
+export default function ForecastExample({forecasts}:{forecasts:{name:string;wave:number;wind:number;issued:string}[]}){
   const [source,setSource]=useState("기관별 비교")
   const rows=forecasts.filter(f=>source==="기관별 비교" || f.name===source)
   const waves=rows.map(f=>f.wave)

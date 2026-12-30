@@ -1,6 +1,8 @@
 "use client"
 import {useEffect,useRef,useState} from "react"
 import ForecastExample from "../ForecastExample"
+import {local,kinds,workFor} from "./work"
+import {delay} from "./model"
 import Schedule from "./Schedule"
 import {base} from "../../path"
 import {Change,Point,events,movement,names,plans,ports,proposal,scenarios,date,hour,trips} from "./model"
@@ -31,7 +33,8 @@ export default function Test(){
 }
 function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void}){
   const scene=scenarios[index],target=scene.id
-  const [intro,guide]=useState(true),[schedule,calendar]=useState(false)
+  const [intro,guide]=useState(true),[schedule,calendar]=useState<number|null>(null)
+  const [done,complete]=useState<string[]>([])
   const [time,tick]=useState(0),[speed,setSpeed]=useState(1),[paused,pause]=useState(false)
   const [size,resize]=useState([1280,800]),[center,pan]=useState<Point>(home),[zoom,scale]=useState(1)
   const [w,h]=size,small=w<=900,ratio=Math.min(w/1100,h/710)*zoom
@@ -53,7 +56,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     return ()=>{window.removeEventListener("resize",measure);document.removeEventListener("fullscreenchange",measure)}
   },[])
   useEffect(()=>{
-    if(paused||intro||schedule)return
+    if(paused||intro||schedule!==null)return
     const timer=setInterval(()=>tick(t=>Math.min(900,t+.1*speed)),100)
     return ()=>clearInterval(timer)
   },[paused,speed,intro,schedule])
@@ -63,8 +66,16 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
   const preview=incident&&!change&&id!==4&&!ship.arrived?proposal(id,ship.history,options[id]||1):null
   const level=(i:number)=>i!==target?3:i===0||i===4?0:1
   const color=(i:number)=>colors[level(i)]
-  const fuel=(i:number)=>Math.round(610+i*7-(changes[i]?changes[i].at+(time-changes[i].at)*(changes[i].option===1?.78:.62):time)*.62)
-  const velocity=(i:number)=>ships[i].arrived?0:changes[i]&&i===0?(changes[i].option===1?14:11):18
+  const reserve=(i:number)=>i===0?(changes[i]?(changes[i].option===1?170:190):130):610+i*7-(changes[i]?(changes[i].option===1?128:142):120)
+  function fuel(i:number){
+    const start=610+i*7,eta=trips[i][3],change=changes[i]
+    const at=change?hour(change.at):0
+    const before=start-(i===0?480:120)*at/eta
+    const progress=Math.min(1,(hour(time)-at)/(eta+delay(change)-at))
+    return Math.round(before+(reserve(i)-before)*progress)
+  }
+  const carbon=(i:number)=>((670+i*7-fuel(i))*3.114).toFixed(1)
+  const velocity=(i:number)=>ships[i].arrived?0:changes[i]&&i===0?(changes[i].option===1?14:11):i===0?14.2:18
   function status(i:number){
     if(i!==target)return ships[i].arrived?"입항 완료":"정상 운항"
     if(changes[i])return "v2 적용 · 후속 확인"
@@ -131,6 +142,9 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       if(state==="compare"){setWins(old=>old.map(a=>a.id===id?{...a,left:Math.max(12,w-730),top:94,height:undefined}:a));setShowRoutes(true);show([true,true,true]);fit(id)}
       update(old=>({...old,[id]:state}))
     }
+    const [from,to,out,eta]=trips[id]
+    const jobs=workFor(id,delay(change),done).filter(j=>!j.complete)
+    const conflicts=workFor(id,option===1?4:10,done).filter(j=>j.conflict)
     const width=win.height?316:stage==="compare"||stage==="send"?454:316
     const left=Math.max(4,Math.min(win.left,w-width-12)),top=Math.max(4,Math.min(win.top,h-(win.height?125:235)))
     return <aside key={id} aria-label={names[id]+" 선박 정보"} className={"sim-hud panel"+(active?" current":"")}
@@ -152,6 +166,12 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       <div className="sim-metrics">{[["최근 위치",date(hour(time)).slice(-5)+" UTC"],["연료 잔량",fuel(id)+" MT"],["운항 속도",velocity(id)+" kn"]].map(([a,b])=><div key={a}>{a}<strong>{b}</strong></div>)}</div>
       {incident&&<div className="sim-strip">{events[id][2]}</div>}
       {stage==="info"&&<>
+        <div className="ship-trip">
+          <div>{from} 출항 {local(out,from)} → {to} {ship.arrived?"입항":"예정"} {local(eta+delay(change),to)} · 현지</div>
+          <div>도착 예상 잔량 {reserve(id)} MT · 누적 CO₂ {carbon(id)} t 추정</div>
+          <div className="job-summary">{kinds.map(k=><span key={k}>{k} <b>{jobs.some(j=>j.kind===k)?"있음":"없음"}</b></span>)}</div>
+          <button onClick={()=>calendar(id)}>작업 예정 {jobs.length}건　{jobs.some(j=>j.conflict)?"재확인 필요 ":""}›</button>
+        </div>
         {id===2&&incident&&<ForecastExample/>}
         {incident&&<p>{events[id][1]} · 12:00 UTC 발생</p>}
         {id===1&&incident&&<p>허용 범위 밖 항적을 빨간색으로 표시했습니다. 원래 항로와 우회안을 비교하세요.</p>}
@@ -161,10 +181,13 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
         {id===4&&incident&&<button onClick={()=>next("review")}>점검 결과 요청</button>}
         {!incident&&<p>현재 미해결 사건이 없습니다.</p>}
       </>}
+      {["compare","send","waiting","approved"].includes(stage)&&jobs.length>0&&<button className="job-warning" onClick={()=>calendar(id)}>
+        {to} {local(eta+(option===1?4:10),to)} 입항 예상 · {conflicts.length?conflicts.map(j=>j.kind).join(", ")+" 충돌 예상":"작업 충돌 없음"}　›
+      </button>}
       {(stage==="compare"||stage==="send")&&<>
         <h3>{stage==="send"?"변경 계획 전달":"AI 대응안 비교 · 모의 분석"}</h3>
         <table><thead><tr><th>비교 항목</th><th>현재 유지</th>{[1,2].map(v=><th key={v}><button aria-pressed={option===v} onClick={()=>choose({...options,[id]:v})}>{option===v?"●":"○"} 대안 {v===1?"B":"C"}</button></th>)}</tr></thead>
-        <tbody>{[["운항 방법","기존 계획",id===0?"감속 운항":id===3?"입항 조정":"우회 운항",id===0?"추가 감속":"장거리 우회"],["연료 소비",...(id===0?["480 t","440 t","420 t"]:["120 t","128 t","142 t"])],["탄소배출",...(id===0?["1498 t","1373 t","1310 t"]:["374 t","399 t","442 t"])],["도착 영향","기준","+4시간","+10시간"]].map(r=><tr key={r[0]}>{r.map((value,i)=><td key={i} className={i===option+1?"picked":""}>{value}</td>)}</tr>)}</tbody></table>
+        <tbody>{[["운항 방법","기존 계획",id===0?"감속 운항":id===3?"입항 조정":"우회 운항",id===0?"추가 감속":"장거리 우회"],["연료 소비",...(id===0?["480 t","440 t","420 t"]:["120 t","128 t","142 t"])],["탄소배출",...(id===0?["1495 t","1370 t","1308 t"]:["374 t","399 t","442 t"])],["도착 영향","기준","+4시간","+10시간"]].map(r=><tr key={r[0]}>{r.map((value,i)=><td key={i} className={i===option+1?"picked":""}>{value}</td>)}</tr>)}</tbody></table>
         <p>{id===0?"감속으로 예상 소비량을 줄이는 대신 도착이 늦어집니다.":"초록색 점선은 제안 항로입니다. 일정과 추가 연료 소비를 확인하세요."}</p>
         <div className="sim-row"><button onClick={()=>next(stage==="send"?"compare":"info")}>이전</button><button className="primary" onClick={()=>next(stage==="send"?"waiting":"send")}>{stage==="send"?"선박에 계획 전달":"선택안 검토 완료"}</button></div>
       </>}
@@ -202,7 +225,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
           <text x="96" y="4" textAnchor="end" fontSize="12" fontWeight="600" fill={congestionColor[congestion[name]]}>{congestion[name]}</text></g>)}
         {ships.map(({p,angle},i)=>{
           const selected=hover===i||id===i
-          const details=[trips[i][0]+" → "+trips[i][1],fuel(i)+" MT",Math.round((610+i*7-fuel(i))*3.12+260)+" tCO₂"].filter((_,k)=>mode[k])
+          const details=[trips[i][0]+" → "+trips[i][1],fuel(i)+" MT",carbon(i)+" tCO₂"].filter((_,k)=>mode[k])
           const x=labels[i][0]-markers[i][0],y=labels[i][1]-markers[i][1]
           return <g key={i} role="button" aria-label={names[i]} tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")focus(i)}} onClick={()=>focus(i)} transform={coord(p)+" scale("+1/ratio+")"}>
             {target===i&&!seen&&<circle r="15" className="sim-pulse" fill="none" stroke={color(i)}/>}
@@ -225,7 +248,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     <div className="sim-search panel"><input value={query} placeholder="선박 또는 항만 검색" aria-label="선박 또는 항만 검색" onChange={e=>search(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")find(matches[0]);if(e.key==="Escape")search("")}}/>
       {query&&<div>{matches.length?matches.map(n=><button key={n} onClick={()=>find(n)}>{n}</button>):"일치하는 결과 없음"}</div>}
     </div>
-    <div className="sim-clock panel"><span>{date(hour(time))} UTC</span><button onClick={()=>calendar(true)}>스케줄 전체보기</button></div>
+    <div className="sim-clock panel"><span>{date(hour(time))} UTC</span><button onClick={()=>calendar(-1)}>스케줄 전체보기</button></div>
     {small&&<button className="sim-layer-button panel" onClick={()=>setLayers(!layers)}>지도 레이어</button>}
     {(!small||layers)&&<div className="sim-layers panel"><b>지도 레이어</b><label>선박 정보 · 최소 1개</label>
       {modes.map((m,i)=><button key={m} disabled={mode[i]&&mode.filter(Boolean).length===1} aria-pressed={mode[i]} onClick={()=>setMode(mode.map((v,j)=>j===i?!v:v))}>{mode[i]?"☑":"☐"}　{m}</button>)}
@@ -250,14 +273,14 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     <div className="sim-controls panel">
       <b>DEMO　{scene.title}</b>
       <button onClick={()=>pause(!paused)}>{paused?"▶ 재생":"Ⅱ 일시정지"}</button>
-      <select aria-label="배속" value={speed} onChange={e=>setSpeed(+e.target.value)}>{[1,2,4].map(x=><option key={x} value={x}>{x}×</option>)}</select>
+      <select aria-label="배속" value={speed} onChange={e=>setSpeed(+e.target.value)}>{[1,2,4,30,60].map(x=><option key={x} value={x}>{x}×</option>)}</select>
       <button onClick={restart}>↻ 다시 시작</button>
       <button onClick={leave}>시나리오 변경</button>
       {typeof document!=="undefined"&&document.fullscreenEnabled&&<button onClick={()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>fullscreen(false))}}>{full?"축소":"전체 화면"}</button>}
       <button onClick={leave}>종료 ×</button>
     </div>
     {intro&&<div className="sim-guide"><div><small>DEMO　0{index+1}　/　{target<0?"전체 선대":names[target]}</small><h2>{scene.title}</h2><p>{scene.task}</p><p>시연용 모의 데이터이며 실제 선박에 전송되지 않습니다.</p><button onClick={leave}>목록</button> <button className="primary" autoFocus onClick={()=>{guide(false);if(small)openQueue(target>=0)}}>테스트 시작 →</button></div></div>}
-    {schedule&&<Schedule scenario={target} changes={changes} time={time} close={()=>calendar(false)} onMap={i=>{calendar(false);focus(i,true)}}/>}
+    {schedule!==null&&<Schedule initial={schedule} done={done} finish={key=>complete(prev=>prev.includes(key)?prev:[...prev,key])} preview={target>=0&&["compare","send","waiting","approved"].includes(stages[target])?(options[target]===2?10:4):0} scenario={target} changes={changes} time={time} close={()=>calendar(null)} onMap={i=>{calendar(null);focus(i,true)}}/>}
   </div>
 }
 

@@ -32,7 +32,21 @@
  .sched-list td:nth-child(2):before{content:"항로"}
  .sched-list td:nth-child(3):before{content:"출항 실적"}
  .sched-list td:nth-child(4):before{content:"입항 예정"}
- .sched-list td:nth-child(5):before{content:"급유 예정"}
+ .sched-list td:nth-child(5):before{content:"작업 예정"}
  .sched-list td:nth-child(6):before{content:"상태"}
  .sched-modal .sched-head{position:sticky;top:0;z-index:3;background:white;padding:6px 0}
 }
+
+.schedule thead th{background:#252c33;color:white}
+.schedule .sched-details{white-space:normal;cursor:default}
+.job-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.job-summary span{display:flex;justify-content:space-between;align-items:center;gap:3px;background:#eaf0f3;border-radius:5px;padding:6px 9px;font-size:13px}
+.job-summary b{white-space:nowrap}
+.job-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #dbe1e6;line-height:1.7}
+.job-item button{flex-shrink:0}
+.sim .job-warning,.schedule .job-item em{background:#fff2df;color:#903c0d;padding:6px 9px;border-radius:4px;line-height:1.6;text-align:left}
+.ship-trip{font-size:12px;line-height:1.7}
+.ship-trip .job-summary{grid-template-columns:1fr 1.2fr}
+.ship-trip .job-summary span{font-size:12px;padding:5px}
+.ship-trip button{width:100%}
+@media(max-width:900px){.job-summary{grid-template-columns:1fr 1fr}.job-item{align-items:start;flex-direction:column}.sched-details{padding:10px}.schedule .sched-tools>*{flex:auto;min-width:0}.schedule .sched-tools input{width:135px}}

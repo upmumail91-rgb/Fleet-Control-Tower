@@ -5,6 +5,8 @@ import {local,kinds,workFor} from "./work"
 import {delay} from "./model"
 import {compareJit} from "./efficiency"
 import CrewInfo from "./CrewInfo"
+import {createPortal} from "react-dom"
+import {usePhoneWindow} from "./usePhoneWindow"
 import Mobile,{type VesselReport} from "./Mobile"
 import Schedule from "./Schedule"
 import {base} from "../../path"
@@ -54,7 +56,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
   const [showRoutes,setShowRoutes]=useState(true)
   const [routes,show]=useState([true,target===1,false])
   const [approved,apply]=useState<Change>()
-  const [phone,setPhone]=useState(-1)
+  const {phone,setPhone,host,dock}=usePhoneWindow()
   const [kept,keepPlan]=useState(false)
   const [confirming,confirmPlan]=useState(false)
   const [requestedAt,setRequestedAt]=useState<number>()
@@ -420,9 +422,10 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       {offline&&<button onClick={retry}>다시 연결</button>}
     </section>}
     {syncing&&!intro&&<div className="sim-guide"><div role="status">{errors.length?<button onClick={retry}>다시 연결</button>:"관제 데이터 수신 중"}</div></div>}
-    <Mobile requestedAt={requestedAt} id={phone} select={setPhone} fleet={snapshot.plans.data} equipment={equipment} receive={receive} ships={ships}
+    <div ref={dock}/>
+    {host&&createPortal(<Mobile requestedAt={requestedAt} id={phone} select={setPhone} fleet={snapshot.plans.data} equipment={equipment} receive={receive} ships={ships}
       onDecision={(i,text)=>{if(i!==target||stages[i]!=="waiting")return;setReason(text);update(old=>({...old,[i]:text?"review":"approved"}));setPhone(-1)}}
-      time={time} done={done} stages={stages} options={options} target={target}/>
+      time={time} done={done} stages={stages} options={options} target={target}/>,host)}
     <div className="sim-controls panel">
       <b>DEMO　{scene.title}</b>
       {hold&&analysis?<span>비교 시각 고정</span>:<button onClick={()=>pause(!paused)}>{paused?"▶ 재생":"Ⅱ 일시정지"}</button>}

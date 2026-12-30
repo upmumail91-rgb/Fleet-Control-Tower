@@ -31,9 +31,10 @@ export default function Mobile(props:Props){
     if(id<0)return
     visit(old=>old.includes(id)?old:[...old,id])
     panel.current?.focus()
-    function escape(e:KeyboardEvent){if(e.key==="Escape"&&!document.querySelector("dialog[open]"))select(-1)}
-    window.addEventListener("keydown",escape)
-    return ()=>window.removeEventListener("keydown",escape)
+    const owner=panel.current.ownerDocument.defaultView
+    function escape(e:KeyboardEvent){if(e.key==="Escape"&&!owner.document.querySelector("dialog[open]"))select(-1)}
+    owner.addEventListener("keydown",escape)
+    return ()=>owner.removeEventListener("keydown",escape)
   },[id,select])
   function move(x:number,y:number){
     const rect=panel.current.getBoundingClientRect()
@@ -44,9 +45,9 @@ export default function Mobile(props:Props){
     window.addEventListener("resize",fit)
     return ()=>window.removeEventListener("resize",fit)
   },[pos,id])
-  return <aside className="vessel-phone" role="dialog" aria-label="선박 모바일" hidden={id<0} ref={panel} tabIndex={-1} style={pos?{left:pos[0],top:pos[1]}:undefined}>
+  return <aside className="vessel-phone" role="dialog" aria-label="선박 모바일" hidden={id<0} ref={panel} tabIndex={-1} style={pos?{left:pos[0],top:pos[1],right:"auto",bottom:"auto"}:undefined}>
     <div className="vp-bar" onPointerDown={e=>{
-      if((e.target as Element).closest("select,button")||innerWidth<=700)return
+      if(panel.current.ownerDocument!==document||(e.target as Element).closest("select,button")||innerWidth<=700)return
       const el=e.currentTarget,rect=panel.current.getBoundingClientRect(),dx=e.clientX-rect.left,dy=e.clientY-rect.top
       el.setPointerCapture(e.pointerId)
       el.onpointermove=ev=>move(ev.clientX-dx,ev.clientY-dy)

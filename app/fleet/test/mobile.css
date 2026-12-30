@@ -1,4 +1,4 @@
-.sim .vessel-phone{position:absolute;z-index:12;left:clamp(14px,16vw,244px);top:3dvh;width:min(402px,96vw);height:min(850px,calc(96dvh - 88px));border:1px solid #b6bec5;border-radius:16px;background:#fff;box-shadow:0 12px 44px #19304638;overflow:hidden;color:#1f2a35;font-size:14px;line-height:1.5;outline:0}
+.sim .vessel-phone{position:absolute;z-index:12;right:var(--pad);bottom:84px;width:min(402px,96vw);height:min(850px,calc(96dvh - 88px));border:1px solid #b6bec5;border-radius:16px;background:#fff;box-shadow:0 12px 44px #19304638;overflow:hidden;color:#1f2a35;font-size:14px;line-height:1.5;outline:0}
 .vessel-phone:not([hidden]),.vp-app:not([hidden]){display:flex;flex-direction:column;min-height:0}
 .vp-app{flex:1}
 .vessel-phone .vp-bar,.vp-title,.vp-body p,.vessel-phone .vp-line{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -34,3 +34,6 @@
 @media(max-width:1070px){.sim .sim-controls b{display:none}}
 @media(max-width:700px){.sim .vessel-phone{inset:0!important;height:100dvh;width:100%;border:0;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}.vp-bar{cursor:auto}.sim .vp-app :is(input,textarea,select){font-size:16px}}
 @media(max-height:560px){.sim .vessel-phone{height:100dvh;top:0!important}.vp-title{padding-top:4px}.vp-app>small{padding-bottom:3px}}
+
+.sim.phone-window .vessel-phone{inset:0!important;width:100%;height:100dvh;border:0;border-radius:0;box-shadow:none}
+.phone-window .vp-bar{cursor:default}

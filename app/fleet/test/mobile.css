@@ -30,7 +30,6 @@
 .vp-body table{width:100%;margin-top:12px;font-size:12px;text-align:left}
 .vp-body :is(td,th){padding:6px 2px;border-bottom:1px solid #e2e7ed}
 .vp-notice,.vp-body .vp-alert{background:#e0f2ed;color:#0f574f;padding:8px 14px;font-size:13px;max-height:68px;overflow:auto;overflow-wrap:anywhere}
-.sim .sim-controls .phone-trigger{background:white;color:#202b36;font-weight:650}
 @media(max-width:1070px){.sim .sim-controls b{display:none}}
 @media(max-width:700px){.sim .vessel-phone{inset:0!important;height:100dvh;width:100%;border:0;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}.vp-bar{cursor:auto}.sim .vp-app :is(input,textarea,select){font-size:16px}}
 @media(max-height:560px){.sim .vessel-phone{height:100dvh;top:0!important}.vp-title{padding-top:4px}.vp-app>small{padding-bottom:3px}}

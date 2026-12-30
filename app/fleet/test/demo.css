@@ -47,7 +47,6 @@ body:has(.sim)>:is(header,footer,.back-top),.fleet-shell:has(.sim)>:not(.sim){di
 .sim .sim-zoom{right:var(--pad);bottom:var(--pad);display:flex;gap:4px;padding:6px}
 .sim .sim-controls,.sim .sim-legend{display:flex;gap:5px;align-items:center;bottom:var(--pad);padding:6px}
 .sim .sim-controls{left:54%;transform:translateX(-50%)}
-.sim-controls select:nth-child(3){width:115px}
 .sim .sim-legend{left:var(--pad);gap:12px;font-size:12px;padding:15px 12px}
 .sim-legend i{display:inline-block;width:8px;height:8px;border:1px solid #707980;border-radius:50%;margin-right:5px}
 .sim-credit{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-size:10px;white-space:nowrap;color:#5f6b76}
@@ -141,11 +140,7 @@ body:has(.sim)>:is(header,footer,.back-top),.fleet-shell:has(.sim)>:not(.sim){di
 }
 
 .sim .feed-status{width:min(356px,calc(100vw - 24px));bottom:76px;left:50%;transform:translateX(-50%);z-index:9;padding:16px;max-height:65dvh;overflow:auto;font-size:13px;box-shadow:0 8px 32px #17243126}
-.feed-status>div{display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:5px;border-bottom:1px solid #e7eaed}
-.feed-status small{color:#556273}
-.feed-status b{color:#186450;font-variant-numeric:tabular-nums}
 .feed-status p{margin:10px 0;font-weight:600}
-.sim .sim-controls .feed-button{background:#175e55}
 @media(max-width:900px){.sim .feed-status{bottom:114px;font-size:12px}}
 
 .sim .plan-confirm{margin:auto;width:min(420px,92vw);padding:26px;border:0;border-radius:12px;background:#fff;color:#242c33;box-shadow:0 12px 40px #12233329;white-space:normal;line-height:1.65}

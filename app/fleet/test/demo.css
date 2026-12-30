@@ -134,6 +134,17 @@ body:has(.sim)>:is(header,footer,.back-top),.fleet-shell:has(.sim)>:not(.sim){di
 .sim-guide>div{width:min(420px,100%);background:white;border-radius:10px;padding:32px;box-shadow:0 8px 32px #0002}
 .sim-guide p+p{font-size:12px;color:#697078}
 .sim-guide button{margin-top:16px}
+.sim-loading{display:grid;place-items:center;text-align:center;color:#465564}
+.sim-loading [role=status] span{display:block;width:30px;height:30px;margin:0 auto 16px;border:3px solid #cbd3db;border-top-color:#34495e;border-radius:50%}
+.sim-loading [role=alert] p{margin-bottom:16px}
+@media(prefers-reduced-motion:no-preference){
+  .sim-loading [role=status] span{animation:fleet-spin .8s linear infinite}
+  .sim-ready::after{content:"";position:absolute;inset:0;z-index:16;background:#e9ecee;pointer-events:none;animation:fleet-reveal .25s ease-out forwards}
+  .sim-guide [role=dialog]{animation:fleet-rise .25s ease-out}
+}
+@keyframes fleet-spin{to{transform:rotate(360deg)}}
+@keyframes fleet-reveal{to{opacity:0;visibility:hidden}}
+@keyframes fleet-rise{from{transform:translateY(8px)}}
 @media(max-width:900px){
  .scenario-list button{grid-template-columns:22px 1fr auto;padding:20px 0;gap:8px}
  .scenario-list button span:nth-child(4){grid-column:2/-1;font-size:14px}

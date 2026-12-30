@@ -6,6 +6,7 @@ import {passage,step,type Cell,type Observation,type Zone} from "./marine"
 
 type Pick=Cell & {left:number;top:number;fixed:boolean}
 export function useSeaProbe(){
+  const [mapState,setMapState]=useState<"loading"|"ready"|"error">("loading")
   const [pick,set]=useState<Pick>()
   const mask=useRef<CanvasRenderingContext2D|null>(null)
   useEffect(()=>{
@@ -16,9 +17,12 @@ export function useSeaProbe(){
       const ctx=canvas.getContext("2d",{willReadFrequently:true})
       ctx?.drawImage(img,0,0,2600,2162)
       mask.current=ctx
+      setMapState("ready")
     }
+    img.onerror=()=>setMapState("error")
+    const timeout=setTimeout(()=>setMapState(state=>state==="loading"?"error":state),15000)
     img.src=base+"/fleet-land.svg"
-    return ()=>{img.onload=null}
+    return ()=>{clearTimeout(timeout);img.onload=null;img.onerror=null}
   },[])
   function probe(e:React.PointerEvent<SVGSVGElement>,ox:number,oy:number,ratio:number,fixed:boolean){
     if(!fixed&&(pick?.fixed||e.pointerType!=="mouse"))return
@@ -27,7 +31,7 @@ export function useSeaProbe(){
       mask.current?.getImageData(x+640,y+564,1,1).data[3]){set(undefined);return}
     set({x:Math.floor(x/step)*step,y:Math.floor((y-40)/step)*step+40,left,top,fixed})
   }
-  return {pick,select:(zone:Zone)=>set({...zone,left:0,top:0,fixed:true}),probe,clear:()=>set(undefined),leave:()=>{if(!pick?.fixed)set(undefined)}}
+  return {mapState,pick,select:(zone:Zone)=>set({...zone,left:0,top:0,fixed:true}),probe,clear:()=>set(undefined),leave:()=>{if(!pick?.fixed)set(undefined)}}
 }
 
 export function SeaCard({pick,zone,obs,utc,missing,now,ships,close,open}:{

@@ -79,15 +79,27 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     const timer=setInterval(()=>tick(t=>Math.min(hold?-150:900,t+.1*speed)),100)
     return ()=>clearInterval(timer)
   },[running,hold,speed,syncing,errors.length])
-  const startGuide=intro&&<div className="sim-guide"><div>
+  const [introDelayDone,setIntroDelayDone]=useState(false)
+  useEffect(()=>{
+    const timer=setTimeout(()=>setIntroDelayDone(true),450)
+    return ()=>clearTimeout(timer)
+  },[])
+  const failed=sea.mapState==="error"||errors.includes("initial")
+  if(!snapshot||(intro&&(failed||syncing||sea.mapState!=="ready"||!introDelayDone))){
+    return <div className="sim sim-loading">
+      {failed?<div role="alert">
+        <p>{sea.mapState==="error"?"지도를":"관제 데이터를"} 불러오지 못했습니다.</p>
+        <button onClick={leave}>목록</button>{" "}<button className="primary" onClick={restart}>다시 시도</button>
+      </div>:<div role="status"><span aria-hidden="true"/>지도와 선박 정보를 불러오고 있어요</div>}
+    </div>
+  }
+  const startGuide=intro&&<div className="sim-guide"><div role="dialog" aria-modal="true" aria-label={scene.title}>
     <small>DEMO　0{index+1}　/　{target<0?"전체 선대":scenarioNames[target]}</small>
     <h2>{scene.title}</h2><p>{scene.task}</p>
     <p>시연용 모의 데이터이며 실제 선박에 전송되지 않습니다.</p>
     <button onClick={leave}>목록</button>{" "}
-    {errors.includes("initial")?<><span role="alert">연결 실패 </span><button onClick={retry}>다시 연결</button></>:
-      <button className="primary" disabled={!snapshot||syncing} onClick={()=>{guide(false);if(small)openQueue(target>=0)}}>데모 시작 →</button>}
+    <button autoFocus className="primary" onClick={()=>{guide(false);if(small)openQueue(target>=0)}}>데모 시작 →</button>
   </div></div>
-  if(!snapshot)return <div className="sim">{startGuide}</div>
   const {names,plans,trips,changes,schedules}=snapshot.plans.data
   const notice=snapshot.ports.data.find(p=>p.opportunity)?.opportunity
   const analysis=notice?compareJit(notice):null
@@ -290,7 +302,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       {stage==="approved"&&<><p>선박 수신 확인 완료 · 최종 승인 대기</p><button disabled={!preview||(jit&&abnormal(id))} className="primary" onClick={()=>{if(preview){apply({at:time,route:preview,option});next("info");setShowRoutes(true);show([true,true,!jit]);pause(false)}}}>{jit?"모의 승인 후 감속 적용":"모의 승인 후 변경 항로 적용"}</button></>}
     </aside>
   }
-  return <div className="sim">
+  return <div className="sim sim-ready">
     {startGuide}
     <svg className="sim-sea" aria-label="동아시아 모의 선박 관제 지도" onPointerLeave={sea.leave} onWheel={e=>{sea.clear();zoomBy(e.deltaY>0?.88:1.13)}}
       onPointerDown={e=>{if(!e.isPrimary||e.button!==0||(e.target as Element).closest('[role=button]'))return;e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX,y:e.clientY,origin:center,moved:false}}}

@@ -2,7 +2,6 @@
 
 import {useEffect,useRef,useState} from "react"
 import {base} from "../path"
-import DialogClose from "../DialogClose"
 import RouteMap from "./RouteMap"
 import boards from "./boards.json"
 
@@ -26,7 +25,6 @@ const dataLinks:Record<string,string>={
 function Board({sheet}:{sheet:Sheet}){
   const [expanded,setExpanded]=useState<number[]>([0])
   const all=expanded.length===sheet.items.length
-  const modal=useRef<HTMLDialogElement>(null)
   const phone=sheet.id.startsWith("M")
   const src=base+"/fleet-boards/"+sheet.file+"?rev=routes-2"
   const title=sheet.id+" · "+sheet.name
@@ -36,9 +34,9 @@ function Board({sheet}:{sheet:Sheet}){
     <div className="board-art">
       <h2>{title}</h2>
       <div className="board-meta"><span>{sheet.path}</span><span>{sheet.device}</span></div>
-      <button className="board-open" aria-label={title+" 확대"} onClick={()=>modal.current?.showModal()}>
+      <div className="board-preview">
         <span className={phone?"crop mobile":"crop desktop"}><img loading="lazy" src={src} alt={title}/></span>
-      </button>
+      </div>
       {!phone && <p className="board-caption">{sheet.note}</p>}
       {sheet.id==="W01-A" && <div className="route-sheet"><strong>W01-R01 · 항로 이탈 알림 및 우회안 비교</strong><RouteMap state="alert"/><p>계획 항로와 실제 항적을 겹쳐 보고 우회안을 켜서 경로 차이를 확인합니다.</p></div>}
     </div>
@@ -60,13 +58,6 @@ function Board({sheet}:{sheet:Sheet}){
       })}
       <div className="board-data"><strong>데이터 연동안 · 설계 단계</strong>{dataLinks[sheet.id]}</div>
     </div>
-    <dialog className="board-modal" ref={modal} aria-label={title}>
-      <div><strong>{title}</strong>
-        <DialogClose/></div>
-      <div className="board-scroll">
-        <img loading="lazy" src={src} alt={title+" · 동작 및 예외"}/>
-      </div>
-    </dialog>
   </div>
 }
 

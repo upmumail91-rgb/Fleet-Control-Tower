@@ -17,9 +17,7 @@ export default function Projects(){
           <h3>Fleet Control Tower</h3><p className="period">{fleetPeriod}</p>
           <p>선대의 운항 현황을 통합적으로 파악하고, 이상 상황에 대한 대응부터 운항 계획 조정까지 지원하는 관제 시스템입니다. 운항 안정성과 운영 효율, 연료 및 환경 성과 개선을 목표로 설계했습니다.</p>
           <div className="materials">
-            <a href={base+"/fleet/"}>프로젝트 상세 <Arrow/></a>
-            <a href={base+"/fleet/screens/"}>화면설계서 <Arrow/></a>
-            <a href={base+"/fleet/policy/"}>서비스 정책 <Arrow/></a>
+            <a href={base+"/fleet/"}>프로젝트 상세 보기 <Arrow/></a>
           </div>
         </div>
       </div>

@@ -68,7 +68,7 @@ function Vessel({id,active,fleet,ships,equipment,time,done,stage,option,target}:
   const scroll=useRef<HTMLDivElement>(null)
   const now=hour(time),[from,to,out,eta]=fleet.trips[id],ship=ships[id],eq=equipment[id],change=fleet.changes[id]
   const sent=id===target&&["waiting","approved","review"].includes(stage)&&id!==4
-  const plan=!change&&(sent||(id===0&&!ship.arrived))
+  const plan=!change&&(sent||(id===0&&stage!=="kept"&&!ship.arrived))
   const variant=sent&&option===2?"C":"B",extra=variant==="B"?4:10
   const planKey=(sent?"web":"sample")+variant
   const response=sent&&stage==="approved"?"수신 확인 · 승인 대기":sent&&stage==="review"?"재검토 요청":answers[planKey]

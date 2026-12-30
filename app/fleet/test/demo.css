@@ -147,3 +147,12 @@ body:has(.sim)>:is(header,footer,.back-top),.fleet-shell:has(.sim)>:not(.sim){di
 .feed-status p{margin:10px 0;font-weight:600}
 .sim .sim-controls .feed-button{background:#175e55}
 @media(max-width:900px){.sim .feed-status{bottom:114px;font-size:12px}}
+
+.sim .plan-confirm{margin:auto;width:min(420px,92vw);padding:26px;border:0;border-radius:12px;background:#fff;color:#242c33;box-shadow:0 12px 40px #12233329;white-space:normal;line-height:1.65}
+.plan-confirm::backdrop{background:#15243273}
+.sim .plan-confirm h2{font-size:20px;line-height:1.4;margin:8px 0 16px}
+.sim .plan-confirm p{margin:10px 0}
+.sim .plan-confirm .sim-row{margin-top:22px}
+.sim .plan-confirm button{padding:10px 18px}
+.sim .sim-hud th button[aria-pressed=true]{background:#30363c;color:white}
+.sim .sim-hud th button{white-space:nowrap;font-size:12px}

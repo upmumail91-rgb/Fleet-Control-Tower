@@ -26,7 +26,7 @@ body:has(.sim)>:is(header,footer,.back-top),.fleet-shell:has(.sim)>:not(.sim){di
 .sim-layers button,.sim-alerts button{text-align:left}
 .map-panels:not([hidden]){display:contents}
 .sim .layer-heading{display:flex;justify-content:space-between;background:white;font-weight:650;padding:3px 4px}
-.sim .only-map{text-align:center;background:white;border-color:#cbd1d5;font-weight:600}
+.sim .toggle-panels{position:sticky;bottom:0;text-align:center;background:white;border-color:#cbd1d5;font-weight:600}
 .sim .map-return{top:var(--pad);left:var(--pad);right:auto;display:flex;flex-wrap:wrap;gap:6px;padding:6px;max-width:calc(100% - 2 * var(--pad));z-index:7}
 .sim .map-urgent{background:#fff1ef;color:#ad251e;font-weight:650}
 .sim-layers label{margin-top:6px}

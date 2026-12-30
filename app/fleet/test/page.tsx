@@ -42,7 +42,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
   const [size,resize]=useState([1280,800]),[center,pan]=useState<Point>(home),[zoom,scale]=useState(1)
   const [w,h]=size,small=w<=900,ratio=Math.min(w/1100,h/710)*zoom
   const drag=useRef<{x:number;y:number;origin:Point;moved:boolean}|null>(null)
-  const [mapOnly,setMapOnly]=useState(false)
+  const [panelsHidden,setPanelsHidden]=useState(false)
   const [collapsed,setCollapsed]=useState(false)
   const [wins,setWins]=useState<WindowState[]>([]),[hover,highlight]=useState(-1)
   const [mode,setMode]=useState([true,true,true]),[query,search]=useState("")
@@ -123,7 +123,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     return [Math.max(10,w-620-(n%3)*38),Math.min(h-180,98+n*56)]
   }
   function focus(i:number,locate=false){
-    setMapOnly(false)
+    setPanelsHidden(false)
     const existing=wins.find(a=>a.id===i)
     if(!existing&&wins.length>=5){warn(true);search("");fit(i);return}
     const [left,top]=position(wins.length)
@@ -141,9 +141,9 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
   const zoomBy=(factor:number)=>scale(v=>Math.max(.3,Math.min(5,v*factor)))
 
   const offsetX=w/2-center[0]*ratio,offsetY=h/2-center[1]*ratio
-  const visiblePorts=!mapOnly&&traffic&&(!small||zoom>1.8)?Object.entries(ports):[]
+  const visiblePorts=traffic&&(!small||zoom>1.8)?Object.entries(ports):[]
   const labels:Point[]=[]
-  const labelWidth=mapOnly?76:small?101:112,labelHeight=mapOnly?24:24+15*mode.filter(Boolean).length
+  const labelWidth=small?101:112,labelHeight=24+15*mode.filter(Boolean).length
   const markers=ships.map(({p})=>[offsetX+p[0]*ratio,offsetY+p[1]*ratio])
   for(const [x,y] of markers){
     const slots=[0,-1,1,-2,2,-3,3].flatMap(n=>[20,-labelWidth-20].map(dx=>[x+dx,y-labelHeight/2+n*(labelHeight+5)] as Point))
@@ -264,7 +264,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       onPointerUp={e=>{
         if(!e.isPrimary)return
         const d=drag.current
-        if(mapOnly&&d&&!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)setMapOnly(false)
+        if(panelsHidden&&d&&!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)setPanelsHidden(false)
         drag.current=null
       }} onPointerCancel={()=>drag.current=null}>
       <g transform={`translate(${offsetX} ${offsetY}) scale(${ratio})`}>
@@ -273,7 +273,6 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
           <text x="250" y="400">중국 연안</text><text x="573" y="246">한반도</text><text x="964" y="260">일본</text>
           <text x="498" y="656">동중국해</text><text x="949" y="692">북서태평양</text>
         </g>
-        {!mapOnly&&<>
         {weather&&<g><ellipse cx="520" cy="558" rx="60" ry="43" fill="#a4afb8" fillOpacity={danger?.48:.18} stroke="#828f99" strokeDasharray="4 4"/>
           <text x="520" y="557" textAnchor="middle" fontSize="12" fill="#46515a">{danger?"기상 위험 구역":"기상 관측 구역"}</text></g>}
         {showRoutes&&ships.map((v,i)=>{
@@ -292,10 +291,9 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
           <circle cx="6" cy="0" r="3.5" fill={congestionColor[congestion[name]]}/>
           <text x="15" y="4" fontSize="12">{name}</text>
           <text x="96" y="4" textAnchor="end" fontSize="12" fontWeight="600" fill={congestionColor[congestion[name]]}>{congestion[name]}</text></g>)}
-        </>}
         {ships.map(({p,angle},i)=>{
           const selected=hover===i||id===i
-          const details=mapOnly?[]:[trips[i][0]+" → "+trips[i][1],fuel(i)+" MT",carbon(i)+" tCO₂"].filter((_,k)=>mode[k])
+          const details=[trips[i][0]+" → "+trips[i][1],fuel(i)+" MT",carbon(i)+" tCO₂"].filter((_,k)=>mode[k])
           const x=labels[i][0]-markers[i][0],y=labels[i][1]-markers[i][1]
           return <g key={i} role="button" aria-label={names[i]} tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")focus(i)}} onClick={()=>focus(i)} transform={coord(p)+" scale("+1/ratio+")"}>
             {ready&&target===i&&!seen&&<circle r="15" className="sim-pulse" fill="none" stroke={color(i)}/>}
@@ -314,11 +312,11 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
         })}
       </g>
     </svg>
-    {mapOnly&&<div className="map-return panel">
-      <button onClick={()=>setMapOnly(false)}>← 관제 화면 복귀</button>
-      {target>=0&&level(target)===0&&<button role="alert" className="map-urgent" onClick={()=>{setMapOnly(false);focus(target,true)}}>즉각 확인 · {names[target]} · {status(target)}</button>}
+    {panelsHidden&&<div className="map-return panel">
+      <button onClick={()=>setPanelsHidden(false)}>레이어 보이기</button>
+      {target>=0&&level(target)===0&&<button role="alert" className="map-urgent" onClick={()=>{setPanelsHidden(false);focus(target,true)}}>즉각 확인 · {names[target]} · {status(target)}</button>}
     </div>}
-    <div className="map-panels" hidden={mapOnly}>
+    <div className="map-panels" hidden={panelsHidden}>
     <div className="sim-brand panel">Fleet Control Tower <span>모의 선대 · 6척</span></div>
     <div className="sim-search panel"><input value={query} placeholder="선박 또는 항만 검색" aria-label="선박 또는 항만 검색" onChange={e=>search(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")find(matches[0]);if(e.key==="Escape")search("")}}/>
       {query&&<div>{matches.length?matches.map(n=><button key={n} onClick={()=>find(n)}>{n}</button>):"일치하는 결과 없음"}</div>}
@@ -327,7 +325,6 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     {small&&<button className="sim-layer-button panel" aria-expanded={layers} onClick={()=>setLayers(!layers)}>지도 레이어 {layers?"−":"+"}</button>}
     {(!small||layers)&&<div className="sim-layers panel">
       {!small&&<button className="layer-heading" aria-expanded={!collapsed} onClick={()=>setCollapsed(!collapsed)}>지도 레이어 <span aria-hidden="true">{collapsed?"+":"−"}</span></button>}
-      <button className="only-map" onClick={()=>setMapOnly(true)}>지도만 보기</button>
       {(small||!collapsed)&&<><label>선박 정보 · 최소 1개</label>
       {modes.map((m,i)=><button key={m} disabled={mode[i]&&mode.filter(Boolean).length===1} aria-pressed={mode[i]} onClick={()=>setMode(mode.map((v,j)=>j===i?!v:v))}>{mode[i]?"☑":"☐"}　{m}</button>)}
       <label>항로 및 환경 정보</label>
@@ -336,6 +333,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       <button aria-pressed={traffic} onClick={()=>setTraffic(!traffic)}>항만 혼잡도　{traffic?"ON":"OFF"}</button>
       {showRoutes&&<><label>전체 선박 · 항로 비교</label>{["계획 항로","실제 항적",changes[target]&&!jit?"변경 계획":"우회 항로"].map((r,i)=><button key={r} disabled={i===2&&!alternatives.some(Boolean)} aria-pressed={routes[i]} onClick={()=>show(routes.map((v,j)=>i===j?!v:v))}>{routes[i]?"☑":"☐"}　{r}</button>)}</>}
       </>}
+      <button className="toggle-panels" onClick={()=>setPanelsHidden(true)}>레이어 숨기기</button>
     </div>}
     <div className="sim-alerts panel">
       <button aria-expanded={queue} onClick={()=>openQueue(!queue)}>알림 센터　{target<0||!ready?0:1}　{queue?"−":"+"}</button>

@@ -19,7 +19,7 @@ export default function PolicyBrief(){
     return ()=>window.removeEventListener("hashchange",followLink)
   },[])
   return <div className="fleet-policy policy-brief">
-    <div className="policy-tools"><span>선대 관제 서비스 운영 정책안 · 수치와 설정 범위는 09에서 확인할 수 있습니다.</span><button onClick={()=>setOpen(all?[]:policies.map((_,i)=>i))}>{all?"전체 닫기":"전체 열기"}</button></div>
+    <div className="policy-tools"><button onClick={()=>setOpen(all?[]:policies.map((_,i)=>i))}>{all?"전체 닫기":"전체 열기"}</button></div>
     {policies.map(({id,title,sections},i)=>{
       const expanded=open.includes(i)
       return <div className="policy-item" id={"policy-"+id} key={id}>

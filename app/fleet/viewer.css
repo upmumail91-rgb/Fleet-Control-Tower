@@ -132,7 +132,7 @@
  .policy-content{padding:0 0 24px;font-size:var(--meta);--label-width:30%}
 }
 .policy-tools{display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left}
-.policy-tools button{flex:none}
+.policy-tools button{flex:none;margin-left:auto}
 .policy-item{scroll-margin-top:90px}
 .policy-content ul{margin:0;padding-left:20px}
 .policy-content .policy-section{padding:0;border:0}
@@ -144,7 +144,7 @@
 .fleet-pager{white-space:nowrap}
 @media(max-width:680px){
  .policy-content p strong{display:block;margin-bottom:6px}
- .fleet-nav{gap:8px;font-size:clamp(11px,3.3vw,14px);white-space:nowrap}
+ .fleet-nav{gap:clamp(4px,1.5vw,8px);font-size:clamp(11px,3.3vw,14px);white-space:nowrap;overflow-x:auto}
  .fleet-pager span{font-size:12px}
 }
 .setting-group h3{font-size:var(--body);margin:32px 0 12px}

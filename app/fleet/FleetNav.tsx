@@ -5,7 +5,7 @@ import {base} from "../path"
 const tabs=[
   {label:"프로젝트 상세",path:"/fleet"},
   {label:"화면설계서",path:"/fleet/screens"},
-  {label:"서비스 정책",path:"/fleet/policy"},
+  {label:"서비스 정책 및 운영 기준",path:"/fleet/policy"},
   {label:"테스트",path:"/fleet/test"},
 ]
 

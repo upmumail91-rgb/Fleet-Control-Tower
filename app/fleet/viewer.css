@@ -135,6 +135,8 @@
 .policy-tools button{flex:none}
 .policy-item{scroll-margin-top:90px}
 .policy-content ul{margin:0;padding-left:20px}
+.policy-section h3{font-size:var(--body);margin:0 0 12px}
+.policy-section+.policy-section{margin-top:28px}
 .policy-content li+li{margin-top:10px}
 .policy-content p{max-width:none;background:var(--surface);margin:22px 0 0;padding:16px 20px;border-radius:6px;font-size:var(--meta);color:var(--text)}
 .policy-content p strong{margin-right:14px}

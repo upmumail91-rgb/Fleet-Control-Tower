@@ -119,6 +119,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     return [Math.max(10,w-620-(n%3)*38),Math.min(h-180,98+n*56)]
   }
   function focus(i:number,locate=false){
+    setMapOnly(false)
     const existing=wins.find(a=>a.id===i)
     if(!existing&&wins.length>=5){warn(true);search("");fit(i);return}
     const [left,top]=position(wins.length)
@@ -136,9 +137,9 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
   const zoomBy=(factor:number)=>scale(v=>Math.max(.3,Math.min(5,v*factor)))
 
   const offsetX=w/2-center[0]*ratio,offsetY=h/2-center[1]*ratio
-  const visiblePorts=traffic&&(!small||zoom>1.8)?Object.entries(ports):[]
+  const visiblePorts=!mapOnly&&traffic&&(!small||zoom>1.8)?Object.entries(ports):[]
   const labels:Point[]=[]
-  const labelWidth=small?101:112,labelHeight=24+15*mode.filter(Boolean).length
+  const labelWidth=mapOnly?76:small?101:112,labelHeight=mapOnly?24:24+15*mode.filter(Boolean).length
   const markers=ships.map(({p})=>[offsetX+p[0]*ratio,offsetY+p[1]*ratio])
   for(const [x,y] of markers){
     const slots=[0,-1,1,-2,2,-3,3].flatMap(n=>[20,-labelWidth-20].map(dx=>[x+dx,y-labelHeight/2+n*(labelHeight+5)] as Point))
@@ -285,9 +286,10 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
           <circle cx="6" cy="0" r="3.5" fill={congestionColor[congestion[name]]}/>
           <text x="15" y="4" fontSize="12">{name}</text>
           <text x="96" y="4" textAnchor="end" fontSize="12" fontWeight="600" fill={congestionColor[congestion[name]]}>{congestion[name]}</text></g>)}
+        </>}
         {ships.map(({p,angle},i)=>{
           const selected=hover===i||id===i
-          const details=[trips[i][0]+" → "+trips[i][1],fuel(i)+" MT",carbon(i)+" tCO₂"].filter((_,k)=>mode[k])
+          const details=mapOnly?[]:[trips[i][0]+" → "+trips[i][1],fuel(i)+" MT",carbon(i)+" tCO₂"].filter((_,k)=>mode[k])
           const x=labels[i][0]-markers[i][0],y=labels[i][1]-markers[i][1]
           return <g key={i} role="button" aria-label={names[i]} tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")focus(i)}} onClick={()=>focus(i)} transform={coord(p)+" scale("+1/ratio+")"}>
             {ready&&target===i&&!seen&&<circle r="15" className="sim-pulse" fill="none" stroke={color(i)}/>}
@@ -304,7 +306,6 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
             </g>
           </g>
         })}
-        </>}
       </g>
     </svg>
     {mapOnly&&<div className="map-return panel">

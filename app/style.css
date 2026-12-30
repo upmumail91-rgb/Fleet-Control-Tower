@@ -231,6 +231,7 @@ dialog button.dialog-close{line-height:1;font-size:var(--body);font-weight:400;w
 .back-top:hover{color:var(--accent)}
 body:has(dialog[open])>.back-top{display:none}
 .statement article p{margin-top:16px;color:var(--text)}
+.statement article h2 + p,.statement article .statement-outlook{margin-top:var(--section-gap)}
 .home .case .period,.period{margin:0 0 16px;color:var(--muted);font-size:var(--meta);font-weight:500}
 main>section small+.period{margin:10px 0 0}
 

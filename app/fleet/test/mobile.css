@@ -7,6 +7,7 @@
 .sim .vp-bar select,.sim .vp-bar button{font-size:13px;background:#414c57;color:white;padding:6px 9px}
 .vp-title{padding:12px 16px 0;font-size:18px}
 .vp-app small{font-size:12px;color:#5a6876}
+.vp-body .crew-info>small{display:block;margin-top:10px;line-height:1.55;word-break:keep-all}
 .vp-app>small{padding:4px 16px 9px}
 .vp-body{background:#eef1f4;padding:12px;overflow:auto;flex:1;overscroll-behavior:contain;overflow-wrap:anywhere}
 .vp-body section,.vp-body form{background:white;border:1px solid #d7dfe5;border-radius:9px;padding:14px;margin:0 0 10px}

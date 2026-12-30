@@ -1,3 +1,4 @@
+import CrewInfo from "./CrewInfo"
 import {useEffect,useRef,useState,type FormEvent} from "react"
 import {date,delay,hour,proposal} from "./model"
 import type {Data} from "./feeds"
@@ -115,6 +116,7 @@ function Vessel({onDecision,requestedAt,receive,id,active,fleet,ships,equipment,
         <section><strong>{from} → {to}</strong>
           <p>출항 실적 <b>{local(out,from)} 현지</b></p><p>{jit?"외항 도착":"입항"} {ship.arrived?"실적":"예정"} <b>{local(eta+delay(change),to)} 현지</b></p>
           <p>현재 속력 <b>{ship.arrived?0:ship.speed} kn</b></p>{route}</section>
+        <CrewInfo vessel={fleet.names[id]} id={id} mobile/>
         <section><strong>연료 및 배출량</strong><p>현재 잔량 <b>{eq.fuel} MT</b></p><p>출항 후 소비량 <b>{eq.consumed} MT</b></p>
           <p>{jit?"접안":"도착"} 예상 잔량 <b>{eq.reserve} MT</b></p><p>항차 누적 CO₂ <b>{eq.carbon} t · 추정</b></p>
           <details><summary>출처 보기</summary>모의 선박 장비 API 및 급유 보고 · 누적 소비량 × 가상 배출계수 3.114</details></section>

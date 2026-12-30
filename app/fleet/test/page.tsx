@@ -4,6 +4,7 @@ import ForecastExample from "../ForecastExample"
 import {local,kinds,workFor} from "./work"
 import {delay} from "./model"
 import {compareJit} from "./efficiency"
+import CrewInfo from "./CrewInfo"
 import Mobile,{type VesselReport} from "./Mobile"
 import Schedule from "./Schedule"
 import {base} from "../../path"
@@ -14,10 +15,6 @@ import "./demo.css"
 const colors=["#ce3029","#d96910","#168578","#475569","#9ca3af"]
 const congestionColor={원활:"#117565",보통:"#996000",혼잡:"#bc392b"}
 const modes=["운항 현황","연료 상태","탄소배출 상태"]
-const crew:Record<string,[string,string]>={
-  NOVA:["김도윤","이현우"],ATLAS:["정민준","최서진"],AURORA:["한지호","문재윤"],
-  ORION:["박준호","윤태민"],IRIS:["오승현","강지훈"],VEGA:["이정우","서민호"]
-}
 const levels=["즉각 확인","사전 대응","개선 기회","정상","판단 불가"]
 const line=(a:Point[])=>a.map(p=>p.join(",")).join(" ")
 const coord=(p:Point)=>"translate("+p.join(" ")+")"
@@ -232,12 +229,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       </div>}
       {incident&&<div className="sim-strip">{eventFor(id)[2]}</div>}
       {(stage==="info"||stage==="kept")&&<>
-        <section className="crew-info" aria-label={names[id]+" 긴급 연락처"}>
-          <div><strong>긴급 연락처</strong><small>가상 정보</small></div>
-          {crew[names[id]].map((name,i)=><div key={name}>
-            <span>{i===0?"선장":"기관사"}</span><b>{name}</b><span>+82 10-XXXX-{1100+id*100+i+1}</span>
-          </div>)}
-        </section>
+        <CrewInfo vessel={names[id]} id={id}/>
         <div className="ship-trip">
           <div>{from} 출항 {local(out,from)} → {to} {efficiency?"외항 ":""}{ship.arrived?"도착":"예정"} {local(eta+delay(change),to)} · 현지</div>
           <div>{efficiency?"접안":"도착"} 예상 잔량 {reserve(id)} MT · 누적 CO₂ {carbon(id)} t 추정</div>

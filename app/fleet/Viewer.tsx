@@ -17,16 +17,17 @@ const dataLinks:Record<string,string>={
   "W01-D01":"기항 순서와 항구별 급유·접안 가능 정보를 항차에 연결해 대안별 도착 시각, 연료 소비량, 탄소배출량을 비교합니다.",
   "W01-D02":"계획 전달 API로 대상 선박에 확정안을 보내고, 전송 결과와 선박의 확인 응답을 구분해 표시합니다.",
   "W01-Q01":"사건별로 보고와 조치 이력을 연결해 같은 화면에서 미해결 사건과 다음 확인 시각을 계속 추적합니다.",
-  M01:"담당 선박의 최신 운항 계획과 마지막 연료 보고를 조회해 각각의 기준 시각과 함께 표시합니다.",
-  M02:"자동 수집이 어려운 항목은 선박 담당자가 직접 입력합니다. 보고 API로 측정 시각과 연료 잔량, 최근 24시간 소비량을 보내 육상 관제에 반영합니다.",
-  M03:"변경 전후의 계획을 조회하고, 선박 담당자의 확인 또는 재검토 요청을 해당 계획에 연결해 육상에 전달합니다.",
+  M01:"선박과 항차를 기준으로 승인 계획, AIS 관측값, 연료 보고를 연결하고 관제 웹과 같은 기준으로 도착 잔량과 누적 배출량을 계산합니다.",
+  M02:"측정 시각과 출처를 항목별로 기록하고, 정정 보고는 원본에 연결합니다. 육상에서 승인한 값만 관제 화면에 반영합니다.",
+  M03:"변경안 버전별로 수신 확인과 재검토 요청을 기록하고 최종 승인 후 양쪽 화면의 항로와 일정을 갱신합니다.",
+  M04:"선박의 회신과 첨부 자료를 육상에서 발행한 요청 번호로 연결하고, 관제 사건의 후속 확인 목록을 갱신합니다.",
 }
 
 function Board({sheet}:{sheet:Sheet}){
   const [expanded,setExpanded]=useState<number[]>([0])
   const all=expanded.length===sheet.items.length
   const phone=sheet.id.startsWith("M")
-  const src=base+"/fleet-boards/"+sheet.file+"?rev=routes-2"
+  const src=base+"/fleet-boards/"+sheet.file+(phone?"?rev=mobile-3":"?rev=routes-2")
   const title=sheet.id+" · "+sheet.name
   const toggleLabel=all?"전체 닫기":"전체 열기"
 

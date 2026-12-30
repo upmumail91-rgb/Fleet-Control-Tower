@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from "react"
 import ForecastExample from "../ForecastExample"
 import {local,kinds,workFor} from "./work"
 import {delay} from "./model"
+import Mobile from "./Mobile"
 import Schedule from "./Schedule"
 import {base} from "../../path"
 import {Change,Point,events,proposal,scenarios,date,hour,names as scenarioNames} from "./model"
@@ -42,6 +43,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
   const [showRoutes,setShowRoutes]=useState(true)
   const [routes,show]=useState([true,target===1,false])
   const [approved,apply]=useState<Change>()
+  const [phone,setPhone]=useState(-1)
   const [network,toggleNetwork]=useState(false)
   const running=!paused&&!intro&&schedule===null
   const {snapshot,errors,offline,syncing,retry}=useFleet(time,target,approved,running,speed)
@@ -60,7 +62,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     const timer=setInterval(()=>tick(t=>Math.min(900,t+.1*speed)),100)
     return ()=>clearInterval(timer)
   },[running,speed,syncing,errors.length])
-  if(!snapshot||syncing)return <div className="sim"><div className="sim-guide"><div role="status">
+  if(!snapshot||errors.includes("initial"))return <div className="sim"><div className="sim-guide"><div role="status">
     <h2>{errors.length?"모의 API 연결 실패":"관제 데이터 수신 중"}</h2>
     <p>모의 선박 6척 · 위치, 장비, 기상, 항만, 운항 계획</p>
     <button onClick={leave}>목록</button>{errors.length>0&&<button onClick={retry}>다시 연결</button>}
@@ -282,7 +284,11 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       {snapshot.ports.data.map(r=><div key={r.name}><span>{r.name} · {r.status}</span><span>대기 {r.waiting}척</span><span>{r.berth} 접안 예상</span></div>)}
       {errors.length>0&&<p role="alert">{offline?"연결을 복구하지 못했습니다.":"마지막 수신값으로 일시 정지했습니다. 자동 재연결 중입니다."}{offline&&<button onClick={retry}>다시 연결</button>}</p>}
     </section>}
+    {syncing&&<div className="sim-guide"><div role="status">{errors.length?<button onClick={retry}>다시 연결</button>:"관제 데이터 수신 중"}</div></div>}
+    <Mobile id={phone} select={setPhone} fleet={snapshot.plans.data} equipment={snapshot.equipment.data} ships={ships}
+      time={time} done={done} stage={stages[phone]} option={options[phone]||1} target={target}/>
     <div className="sim-controls panel">
+      <button className="phone-trigger" aria-expanded={phone>=0} onClick={()=>{toggleNetwork(false);setPhone(phone>=0?-1:Math.max(0,id))}}>선박 모바일 {phone>=0?"닫기":"열기"}</button>
       <b>DEMO　{scene.title}</b>
       <button className="feed-button" aria-expanded={network} onClick={()=>toggleNetwork(!network)}>{errors.length?"수신 지연":"모의 API"} {network?"−":"＋"}</button>
       <button onClick={()=>pause(!paused)}>{paused?"▶ 재생":"Ⅱ 일시정지"}</button>

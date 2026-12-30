@@ -1,0 +1,36 @@
+.sim .vessel-phone{position:absolute;z-index:12;left:clamp(14px,16vw,244px);top:3dvh;width:min(402px,96vw);height:min(850px,calc(96dvh - 88px));border:1px solid #b6bec5;border-radius:16px;background:#fff;box-shadow:0 12px 44px #19304638;overflow:hidden;color:#1f2a35;font-size:14px;line-height:1.5;outline:0}
+.vessel-phone:not([hidden]),.vp-app:not([hidden]){display:flex;flex-direction:column;min-height:0}
+.vp-app{flex:1}
+.vessel-phone .vp-bar,.vp-title,.vp-body p,.vessel-phone .vp-line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.vp-bar{background:#252e37;color:#fff;padding:10px 14px;cursor:move;touch-action:none}
+.vp-bar strong{flex:1}
+.sim .vp-bar select,.sim .vp-bar button{font-size:13px;background:#414c57;color:white;padding:6px 9px}
+.vp-title{padding:12px 16px 0;font-size:18px}
+.vp-app small{font-size:12px;color:#5a6876}
+.vp-app>small{padding:4px 16px 9px}
+.vp-body{background:#eef1f4;padding:12px;overflow:auto;flex:1;overscroll-behavior:contain;overflow-wrap:anywhere}
+.vp-body section,.vp-body form{background:white;border:1px solid #d7dfe5;border-radius:9px;padding:14px;margin:0 0 10px}
+.vp-body section form{border:0;margin:0;padding:0}
+.vp-body p{margin:6px 0;color:#485766;font-size:13px}
+.vp-body strong{font-size:15px}
+.sim .vp-app :is(input,button,textarea,select){display:block;font:inherit;width:100%;min-width:0;box-sizing:border-box;border:1px solid transparent;background:#edf1f4;border-radius:6px;padding:8px 10px;margin-top:7px;color:#1f2a35}
+.sim .vp-app button{font-weight:600}
+.sim .vp-app :is(input,textarea,select){border-color:#ccd5dd;background:white}
+.sim .vp-app textarea{resize:vertical;min-height:70px}
+.sim .vp-app .vp-line{display:flex;background:white;padding:6px 0;border-bottom:1px solid #edf0f3;border-radius:0}
+.vp-body label{display:block;margin:10px 0;font-weight:500}
+.vp-tabs{display:flex;gap:5px;margin-bottom:9px}
+.sim .vp-app .vp-tabs button{padding:9px 2px;font-size:13px;margin:0}
+.sim .vp-app button:is(.vp-main,[aria-pressed=true]){background:#25313c;color:white}
+.sim .vp-app button:hover{border-color:#718292}
+.vp-nav{padding:0 10px;flex-shrink:0}
+.vp-body details{margin-top:9px;font-size:13px}
+.vp-body summary{cursor:pointer;color:#16675f;font-weight:600}
+.vp-body svg{display:block;width:100%;height:140px;background:#edf3f6}
+.vp-body table{width:100%;margin-top:12px;font-size:12px;text-align:left}
+.vp-body :is(td,th){padding:6px 2px;border-bottom:1px solid #e2e7ed}
+.vp-notice,.vp-body .vp-alert{background:#e0f2ed;color:#0f574f;padding:8px 14px;font-size:13px;max-height:68px;overflow:auto;overflow-wrap:anywhere}
+.sim .sim-controls .phone-trigger{background:white;color:#202b36;font-weight:650}
+@media(max-width:1070px){.sim .sim-controls b{display:none}}
+@media(max-width:700px){.sim .vessel-phone{inset:0!important;height:100dvh;width:100%;border:0;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}.vp-bar{cursor:auto}.sim .vp-app :is(input,textarea,select){font-size:16px}}
+@media(max-height:560px){.sim .vessel-phone{height:100dvh;top:0!important}.vp-title{padding-top:4px}.vp-app>small{padding-bottom:3px}}

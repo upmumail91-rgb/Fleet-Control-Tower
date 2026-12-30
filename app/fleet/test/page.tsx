@@ -91,8 +91,12 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
   const congestion=Object.fromEntries(snapshot.ports.data.map(r=>[r.name,r.status]))
   const {danger,forecasts}=snapshot.weather.data
   const id=wins.filter(win=>!win.mini).at(-1)?.id??target
-  const ship=ships[id],change=changes[id],incident=ready&&id===target&&id>=0
-  const preview=options[id]!==0&&incident&&!change&&id!==4&&!ship.arrived?jit?plans[id]:proposal(id,ship.history,options[id]??1):null
+  const alternatives=ships.map((v,i)=>{
+    if(jit)return null
+    if(changes[i])return changes[i].route.slice(-4)
+    if(!ready||i!==target||i===4||v.arrived||options[i]===0)return null
+    return proposal(i,v.history,options[i]??1).slice(-4)
+  })
   const level=(i:number)=>i!==target||!ready?3:jit?2:i===0||i===4?0:1
   const color=(i:number)=>colors[level(i)]
   const reserve=(i:number)=>snapshot.equipment.data[i].reserve
@@ -272,15 +276,17 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
         {!mapOnly&&<>
         {weather&&<g><ellipse cx="520" cy="558" rx="60" ry="43" fill="#a4afb8" fillOpacity={danger?.48:.18} stroke="#828f99" strokeDasharray="4 4"/>
           <text x="520" y="557" textAnchor="middle" fontSize="12" fill="#46515a">{danger?"기상 위험 구역":"기상 관측 구역"}</text></g>}
-        {showRoutes&&<g fill="none" pointerEvents="none" stroke="#456c9a" strokeLinejoin="round" strokeDasharray="6 5">
-          {plans.map((plan,i)=>i!==id&&plan.length>1&&<polyline key={names[i]} points={line(changes[i]?.route??plan)} strokeWidth={(hover===i?2.5:1.6)/ratio} opacity={hover===i||!ship?0.86:0.48}/>)}
-        </g>}
-        {showRoutes&&ship&&<g fill="none" strokeWidth={2.5/ratio} strokeLinejoin="round">
-          {routes[0]&&<polyline points={line(plans[id]||ship.path)} stroke="#456c9a" strokeDasharray="6 5"/>}
-          {!jit&&routes[2]&&(change||preview)&&<polyline points={line(change?change.route.slice(-4):preview!.slice(-4))} stroke="#15775e" strokeDasharray="12 5"/>}
-          {routes[1]&&<polyline points={line(ship.history)} stroke="#22282e"/>}
-          {routes[1]&&id===1&&incident&&<polyline points={line(ship.history.slice(1,change?change.route.length-3:undefined))} stroke="#bc392b" strokeWidth={4/ratio}/>}
-        </g>}
+        {showRoutes&&ships.map((v,i)=>{
+          const active=hover===i||id===i
+          const change=changes[i],alternative=alternatives[i]
+          return <g key={names[i]} fill="none" pointerEvents="none" strokeLinejoin="round"
+            strokeWidth={(active?2.6:1.6)/ratio} opacity={active||id<0?0.9:0.52}>
+            {routes[0]&&plans[i]?.length>1&&<polyline points={line(plans[i])} stroke="#456c9a" strokeDasharray="6 5"/>}
+            {routes[1]&&<polyline points={line(v.history)} stroke="#22282e"/>}
+            {routes[1]&&i===1&&target===i&&ready&&<polyline points={line(v.history.slice(1,change?change.route.length-3:undefined))} stroke="#bc392b" strokeWidth={4/ratio}/>}
+            {routes[2]&&alternative&&<polyline points={line(alternative)} stroke="#15775e" strokeDasharray="12 5"/>}
+          </g>
+        })}
         {visiblePorts.map(([name,p])=><g key={name} role="button" aria-label={name+" "+congestion[name]} transform={coord(p)+" scale("+1/ratio+")"} onClick={()=>find(name)}>
           <rect x="-4" y="-12" width="108" height="24" rx="3" fill="white" stroke="#bbc2c8"/>
           <circle cx="6" cy="0" r="3.5" fill={congestionColor[congestion[name]]}/>
@@ -328,7 +334,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       <button aria-pressed={showRoutes} onClick={()=>setShowRoutes(!showRoutes)}>항로 표시　{showRoutes?"ON":"OFF"}</button>
       <button aria-pressed={weather} onClick={()=>setWeather(!weather)}>기상 · 해상　{weather?"ON":"OFF"}</button>
       <button aria-pressed={traffic} onClick={()=>setTraffic(!traffic)}>항만 혼잡도　{traffic?"ON":"OFF"}</button>
-      {showRoutes&&ship&&<><label>{names[id]} · 항로 비교</label>{["계획 항로","실제 항적",change?"변경 계획":"우회 항로"].map((r,i)=><button key={r} disabled={i===2&&(jit||(!change&&!preview))} aria-pressed={routes[i]} onClick={()=>show(routes.map((v,j)=>i===j?!v:v))}>{routes[i]?"☑":"☐"}　{r}</button>)}</>}
+      {showRoutes&&<><label>전체 선박 · 항로 비교</label>{["계획 항로","실제 항적",changes[target]&&!jit?"변경 계획":"우회 항로"].map((r,i)=><button key={r} disabled={i===2&&!alternatives.some(Boolean)} aria-pressed={routes[i]} onClick={()=>show(routes.map((v,j)=>i===j?!v:v))}>{routes[i]?"☑":"☐"}　{r}</button>)}</>}
       </>}
     </div>}
     <div className="sim-alerts panel">

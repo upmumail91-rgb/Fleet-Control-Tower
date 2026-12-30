@@ -1,12 +1,25 @@
 "use client"
 
-import {useRef} from "react"
+import {useEffect,useRef} from "react"
 import DialogClose from "../DialogClose"
 import Arrow from "../Arrow"
 import BackToTop from "../BackToTop"
 
 export default function Statement(){
   const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(()=>{
+    const modal=dialog.current!
+    function syncDialog(){
+      if(history.state?.aboutStatement){
+        if(!modal.open) modal.showModal()
+      }else if(modal.open){
+        modal.close()
+      }
+    }
+    syncDialog()
+    window.addEventListener("popstate",syncDialog)
+    return ()=>window.removeEventListener("popstate",syncDialog)
+  },[])
   return <>
     <div className="line personal-statement">
       <h3 className="step-label">
@@ -16,11 +29,15 @@ export default function Statement(){
         자기소개서
       </h3>
       <button aria-haspopup="dialog" aria-label="자기소개서 전문 보기" onClick={()=>{
+        history.pushState({aboutStatement:true},"",location.href)
         dialog.current?.showModal()
         dialog.current?.scrollTo(0,0)
       }}>전문 보기 <Arrow/></button>
     </div>
-    <dialog ref={dialog} className="statement" aria-labelledby="statement-title">
+    <dialog ref={dialog} className="statement" aria-labelledby="statement-title"
+      onClose={()=>{
+        if(history.state?.aboutStatement && !dialog.current?.open) history.back()
+      }}>
       <div className="statement-bar">
         <strong>자기소개서</strong>
         <DialogClose/>

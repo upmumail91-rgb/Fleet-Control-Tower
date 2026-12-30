@@ -85,7 +85,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     <p>시연용 모의 데이터이며 실제 선박에 전송되지 않습니다.</p>
     <button onClick={leave}>목록</button>{" "}
     {errors.includes("initial")?<><span role="alert">연결 실패 </span><button onClick={retry}>다시 연결</button></>:
-      <button className="primary" disabled={!snapshot||syncing} onClick={()=>{guide(false);if(small)openQueue(target>=0)}}>테스트 시작 →</button>}
+      <button className="primary" disabled={!snapshot||syncing} onClick={()=>{guide(false);if(small)openQueue(target>=0)}}>데모 시작 →</button>}
   </div></div>
   if(!snapshot)return <div className="sim">{startGuide}</div>
   const {names,plans,trips,changes,schedules}=snapshot.plans.data

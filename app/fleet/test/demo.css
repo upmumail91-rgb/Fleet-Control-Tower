@@ -24,6 +24,11 @@ body:has(.sim)>:is(header,footer,.back-top),.fleet-shell:has(.sim)>:not(.sim){di
 .sim .sim-layers,.sim .sim-alerts,.sim .sim-hud{top:calc(var(--pad) + 64px);display:flex;flex-direction:column;gap:7px;max-height:calc(100% - var(--pad)*2 - 146px);overflow:auto}
 .sim .sim-layers{left:var(--pad);width:172px;z-index:3}
 .sim-layers button,.sim-alerts button{text-align:left}
+.map-panels:not([hidden]){display:contents}
+.sim .layer-heading{display:flex;justify-content:space-between;background:white;font-weight:650;padding:3px 4px}
+.sim .only-map{text-align:center;background:white;border-color:#cbd1d5;font-weight:600}
+.sim .map-return{top:var(--pad);left:var(--pad);right:auto;display:flex;flex-wrap:wrap;gap:6px;padding:6px;max-width:calc(100% - 2 * var(--pad));z-index:7}
+.sim .map-urgent{background:#fff1ef;color:#ad251e;font-weight:650}
 .sim-layers label{margin-top:6px}
 .sim .sim-alerts,.sim .sim-hud{right:var(--pad);width:var(--side)}
 .sim-alerts button:first-child{background:white;font-weight:650}
@@ -131,7 +136,8 @@ body:has(.sim)>:is(header,footer,.back-top),.fleet-shell:has(.sim)>:not(.sim){di
  .sim .sim-alerts{width:min(200px,45vw);top:98px;right:10px;max-height:30vh}
  .sim .sim-alerts button{padding:5px;font-size:12px}
  .sim .sim-alerts .alert-tabs button{padding:4px}
- .sim .sim-layer-button{top:54px;left:10px;height:36px;padding:6px}
+ .sim .sim-layer-button{top:54px;left:10px;height:36px;width:92px;padding:3px;font-size:12px}
+ .sim .sim-layers{top:96px;left:10px;max-height:calc(100% - 210px);z-index:7}
  .sim .sim-search{left:108px;top:54px;width:calc(100% - 118px);transform:none;height:36px}
  .sim .sim-zoom{left:10px;right:auto}
  .sim .sim-clock button{font-size:12px;padding:3px}

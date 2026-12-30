@@ -33,6 +33,10 @@ body:has(.sim)>:is(header,footer,.back-top),.fleet-shell:has(.sim)>:not(.sim){di
 .sim .sim-alerts,.sim .sim-hud{right:var(--pad);width:var(--side)}
 .sim-alerts button:first-child{background:white;font-weight:650}
 .sim .sim-card{border:1px solid #d5dade;padding:10px}
+.sim .sim-card,.received-reports{overflow-wrap:anywhere}
+.received-reports{background:#f2f5f7;padding:10px;border-radius:6px;font-size:13px}
+.received-reports summary{cursor:pointer;padding:5px 0}
+.received-reports details+details{border-top:1px solid #d5dade}
 .sim-card b{font-size:15px}
 .sim .sim-hud{width:min(390px,44vw);padding:16px;gap:12px;overscroll-behavior:contain}
 .sim .wide{width:min(570px,50vw)}

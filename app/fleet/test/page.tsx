@@ -4,7 +4,7 @@ import ForecastExample from "../ForecastExample"
 import {local,kinds,workFor} from "./work"
 import {delay} from "./model"
 import {compareJit} from "./efficiency"
-import Mobile from "./Mobile"
+import Mobile,{type VesselReport} from "./Mobile"
 import Schedule from "./Schedule"
 import {base} from "../../path"
 import {Change,Point,events,proposal,scenarios,date,hour,names as scenarioNames} from "./model"
@@ -37,7 +37,11 @@ export default function Test(){
 function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void}){
   const scene=scenarios[index],target=scene.id,jit=!!scene.efficiency
   const [intro,guide]=useState(true),[schedule,calendar]=useState<number|null>(null)
-  const [done,complete]=useState<string[]>([])
+  const [selectedReport,selectReport]=useState<number>()
+  const [readReports,markRead]=useState<number[]>([])
+  const [manualDone,complete]=useState<string[]>([])
+  const [reports,setReports]=useState<(VesselReport & {utc:string})[]>([])
+  const done=[...manualDone,...reports.flatMap(r=>r.job?[r.job]:[])]
   const [time,tick]=useState(jit?-153:0),[speed,setSpeed]=useState(1),[paused,pause]=useState(false)
   const [size,resize]=useState([1280,800]),[center,pan]=useState<Point>(home),[zoom,scale]=useState(1)
   const [w,h]=size,small=w<=900,ratio=Math.min(w/1100,h/710)*zoom
@@ -53,6 +57,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
   const [phone,setPhone]=useState(-1)
   const [kept,keepPlan]=useState(false)
   const [confirming,confirmPlan]=useState(false)
+  const [requestedAt,setRequestedAt]=useState<number>()
   const [reason,setReason]=useState("")
   const hold=jit&&!approved&&!kept
   const running=!confirming&&!paused&&!intro&&schedule===null
@@ -97,13 +102,38 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     if(!ready||i!==target||i===4||v.arrived||options[i]===0)return null
     return proposal(i,v.history,options[i]??1).slice(-4)
   })
-  const level=(i:number)=>i!==target||!ready?3:jit?2:i===0||i===4?0:1
+  const abnormal=(i:number)=>reports.some(r=>r.id===i&&r.urgent)
+  const received=reports.map((r,i)=>({...r,key:reports.length-i}))
+  const inbox=received.filter(r=>tab===0||(tab===1?!readReports.includes(r.key):readReports.includes(r.key)))
+  const level=(i:number)=>abnormal(i)?0:i!==target||!ready?3:jit?2:i===0||i===4?0:1
   const color=(i:number)=>colors[level(i)]
-  const reserve=(i:number)=>snapshot.equipment.data[i].reserve
-  const fuel=(i:number)=>snapshot.equipment.data[i].fuel
+  // Layer session receipts over equipment samples so polling cannot erase a delivery.
+  const equipment=snapshot.equipment.data.map((eq,i)=>{
+    const added=reports.reduce((sum,r)=>r.id===i?sum+(r.added??0):sum,0)
+    return {...eq,fuel:+(eq.fuel+added).toFixed(2),reserve:+(eq.reserve+added).toFixed(2)}
+  })
+  const reserve=(i:number)=>equipment[i].reserve
+  const fuel=(i:number)=>equipment[i].fuel
+  function receive(report:VesselReport){
+    const {id,added}=report
+    if(added!==undefined){
+      if(!Number.isFinite(added)||added<=0||fuel(id)+added>1000)return "급유량과 탱크 용량(1,000 MT)을 확인하세요"
+      const job=workFor(schedules[id],trips[id][3],delay(changes[id]),done).find(j=>j.kind==="급유"&&!j.complete)
+      if(!report.job&&job)report={...report,job:job.key}
+      if(reports.some(r=>r.id===id&&r.added===added&&r.details.find(d=>d.includes("시각 (UTC)"))===report.details.find(d=>d.includes("시각 (UTC)"))))return "이미 접수한 급유 보고입니다"
+    }
+    if(report.job&&done.includes(report.job))return "이미 완료된 작업입니다"
+    setReports(old=>[{...report,utc:date(hour(time))},...old])
+    if(report.inspection&&id===4&&stages[id]==="review")update(old=>({...old,[id]:"info"}))
+    filter(0);openQueue(true)
+    return ""
+  }
+  const inspected=reports.some(r=>r.id===4&&r.inspection)
   const carbon=(i:number)=>snapshot.equipment.data[i].carbon
   const velocity=(i:number)=>ships[i].arrived?0:ships[i].speed
   function status(i:number){
+    if(abnormal(i))return "이상 보고 · 확인 필요"
+    if(i===4&&inspected)return "점검 회신 접수 · 후속 확인 필요"
     if(i!==target||!ready)return ships[i].arrived?"입항 완료":"정상 운항"
     if(jit&&changes[i]&&ships[i].arrived)return "외항 도착 · 접안 일정 확인"
     if(jit&&changes[i])return "감속 적용 · 예상 절감 $10,800"
@@ -161,6 +191,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     const id=win.id,ship=ships[id],incident=ready&&id===target,change=changes[id]
     const stage=stages[id]||"info",option=options[id]??1
     const preview=incident&&!change&&id!==4&&!ship.arrived?jit?plans[id]:proposal(id,ship.history,option):null
+    const receipts=received.filter(r=>r.id===id)
     const active=wins.filter(v=>!v.mini).at(-1)?.id===id
     if(win.mini||small&&!active)return null
     function next(state:Stage){
@@ -192,6 +223,13 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       </div>
       <strong>{status(id)} · {trips[id][0]} → {trips[id][1]}</strong>
       <div className="sim-metrics">{[["최근 위치",snapshot.positions.utc.slice(-5)+" UTC"],["연료 잔량",fuel(id)+" MT"],["운항 속도",velocity(id)+" kn"]].map(([a,b])=><div key={a}>{a}<strong>{b}</strong></div>)}</div>
+      {receipts.length>0&&<div className="received-reports">
+        <strong>선박 모바일 수신</strong>
+        {receipts.map(r=><details key={r.key} open={selectedReport===r.key}>
+          <summary>{r.title} · {r.utc} UTC</summary>
+          {r.details.map((value,n)=><div key={n}>{value}</div>)}
+        </details>)}
+      </div>}
       {incident&&<div className="sim-strip">{eventFor(id)[2]}</div>}
       {(stage==="info"||stage==="kept")&&<>
         <section className="crew-info" aria-label={names[id]+" 긴급 연락처"}>
@@ -206,7 +244,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
           <div className="job-summary">{kinds.map(k=><span key={k}>{k} <b>{jobs.some(j=>j.kind===k)?"있음":"없음"}</b></span>)}</div>
           <button onClick={()=>calendar(id)}>작업 예정 {jobs.length}건　{jobs.some(j=>j.conflict)?"재확인 필요 ":""}›</button>
         </div>
-        {incident&&analysis&&<div className="jit-summary"><strong>{change?"15 kn 적용 · 대기 2시간":kept?"현재 유지 · 대기 6시간":"예상 대기 6시간 · 18 → 15 kn"}</strong>
+        {incident&&analysis&&!abnormal(id)&&<div className="jit-summary"><strong>{change?"15 kn 적용 · 대기 2시간":kept?"현재 유지 · 대기 6시간":"예상 대기 6시간 · 18 → 15 kn"}</strong>
           <p>외항 도착 {change?"16:00":"12:00"} · 접안 18:00</p>
           {!kept&&<p>예상 절감 18 MT · {analysis.options[1].cost} · CO₂ 56.1 t</p>}
           <small>모의 분석 기준 360 NM · $600/MT · 대기 소비 포함</small></div>}
@@ -216,9 +254,9 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
         {id===0&&incident&&<p>기준 소비량 400 MT · 예상 소비량 {change?(change.option===1?440:420):480} MT</p>}
         {change&&<p>{efficiency?"감속 적용 후에도 선식과 접안 예약은 유지됩니다.":"승인된 계획으로 이동 중입니다. 다음 보고에서 해소 여부를 확인하세요."}</p>}
         {stage==="kept"&&<p role="status">기존 항로와 일정을 유지합니다. 알림은 후속 확인을 위해 남겨둡니다.</p>}
-        {preview&&!(jit&&kept)&&<button className="primary" onClick={()=>next("compare")}>AI 대응안 비교 →</button>}
-        {id===4&&incident&&<button onClick={()=>next("review")}>점검 결과 요청</button>}
-        {!incident&&<p>현재 미해결 사건이 없습니다.</p>}
+        {preview&&!(jit&&(kept||abnormal(id)))&&<button className="primary" onClick={()=>next("compare")}>AI 대응안 비교 →</button>}
+        {id===4&&incident&&!inspected&&<button onClick={()=>{setRequestedAt(hour(time));next("review");setPhone(id)}}>점검 결과 요청</button>}
+        {!incident&&!abnormal(id)&&<p>현재 미해결 사건이 없습니다.</p>}
       </>}
       {["compare","waiting","approved"].includes(stage)&&jobs.length>0&&<button className="job-warning" onClick={()=>calendar(id)}>
         {to} {local(eta+extra,to)} 입항 예상 · {conflicts.length?conflicts.map(j=>j.kind).join(", ")+" 충돌 예상":"작업 충돌 없음"}　›
@@ -230,7 +268,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
         {analysis&&<p className="jit-summary">접안 18:00 유지 · B는 선식 공급까지 1시간 여유가 있습니다. C는 17:43 도착으로 선식 공급이 불가능하고 접안 여유도 17분뿐입니다.</p>}
         <p>{option===0?"현재 계획을 유지하면 선박에 변경안을 전달하지 않습니다.":jit?"감속으로 18 MT(15%) 절감 예상 · 대기 소비 포함":id===0?"감속으로 예상 소비량을 줄이는 대신 도착이 늦어집니다.":"초록색 점선은 제안 항로입니다. 일정과 추가 연료 소비를 확인하세요."}</p>
         <div className="sim-row"><button onClick={()=>{if(kept)choose({...options,[id]:0});next(kept?"kept":"info")}}>이전</button>
-          <button className="primary" disabled={ship.arrived} onClick={()=>confirmPlan(true)}>선택한 계획으로 진행</button>
+          <button className="primary" disabled={ship.arrived||(jit&&abnormal(id))} onClick={()=>confirmPlan(true)}>선택한 계획으로 진행</button>
         </div>
         {confirming&&<dialog className="plan-confirm" aria-label="운항 계획 확인"
           ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={()=>confirmPlan(false)}>
@@ -244,9 +282,9 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
             <button className="primary" onClick={()=>{confirmPlan(false);keepPlan(option===0);next(option===0?"kept":"waiting");if(!option){show([true,true,false]);if(jit)pause(false)}}}>{option===0?"현재 계획 유지":"선박에 전달"}</button></div>
         </dialog>}
       </>}
-      {stage==="waiting"&&<><p>변경안 {option===1?"B":"C"} 전달 완료</p>{jit?<button className="primary" onClick={()=>setPhone(3)}>선박 모바일에서 확인</button>:<><button onClick={()=>next("review")}>재검토 요청</button><button className="primary" onClick={()=>next("approved")}>선박 수신 확인</button></>}</>}
-      {stage==="review"&&<><p>{id===4?"점검 결과 대기 중":"선박에서 일정 재검토를 요청했습니다."} {jit&&reason}</p>{id!==4&&<button onClick={()=>next("compare")}>대응안 다시 검토</button>}</>}
-      {stage==="approved"&&<><p>수신 확인 완료 · 협의와 승인이 완료된 상황을 시연합니다.</p><button disabled={!preview} className="primary" onClick={()=>{if(preview){apply({at:time,route:preview,option});next("info");setShowRoutes(true);show([true,true,!jit]);pause(false)}}}>{jit?"모의 승인 후 감속 적용":"모의 승인 후 변경 항로 적용"}</button></>}
+      {stage==="waiting"&&<><p>변경안 {option===1?"B":"C"} 전달 완료</p><button className="primary" onClick={()=>setPhone(id)}>선박 모바일에서 확인</button></>}
+      {stage==="review"&&<><p>{id===4?"점검 결과 대기 중":"선박에서 일정 재검토를 요청했습니다."} {id===4?<button onClick={()=>setPhone(id)}>선박 모바일에서 확인</button>:reason}</p>{id!==4&&<button onClick={()=>next("compare")}>대응안 다시 검토</button>}</>}
+      {stage==="approved"&&<><p>선박 수신 확인 완료 · 최종 승인 대기</p><button disabled={!preview||(jit&&abnormal(id))} className="primary" onClick={()=>{if(preview){apply({at:time,route:preview,option});next("info");setShowRoutes(true);show([true,true,!jit]);pause(false)}}}>{jit?"모의 승인 후 감속 적용":"모의 승인 후 변경 항로 적용"}</button></>}
     </aside>
   }
   return <div className="sim">
@@ -314,7 +352,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     </svg>
     {panelsHidden&&<div className="map-return panel">
       <button onClick={()=>setPanelsHidden(false)}>레이어 보이기</button>
-      {target>=0&&level(target)===0&&<button role="alert" className="map-urgent" onClick={()=>{setPanelsHidden(false);focus(target,true)}}>즉각 확인 · {names[target]} · {status(target)}</button>}
+      {names.map((name,i)=>level(i)===0&&<button key={name} className="map-urgent" onClick={()=>focus(i,true)}>즉각 확인 · {name} · {status(i)}</button>)}
     </div>}
     <div className="map-panels" hidden={panelsHidden}>
     <div className="sim-brand panel">Fleet Control Tower <span>모의 선대 · 6척</span></div>
@@ -336,9 +374,14 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       <button className="toggle-panels" onClick={()=>setPanelsHidden(true)}>레이어 숨기기</button>
     </div>}
     <div className="sim-alerts panel">
-      <button aria-expanded={queue} onClick={()=>openQueue(!queue)}>알림 센터　{target<0||!ready?0:1}　{queue?"−":"+"}</button>
-      {queue&&<><div className="alert-tabs">{["전체","미확인","처리 중"].map((t,k)=><button key={t} aria-pressed={tab===k} onClick={()=>filter(k)}>{t}</button>)}</div>
-      {ready&&target>=0&&(tab===0||(tab===1?!seen:!!stages[target]))?<button style={{borderLeft:"4px solid "+color(target)}} className="sim-card" onClick={()=>focus(target,true)}><b>{names[target]}</b>　{seen?"확인함":"신규"} · {jit?"07:00":"12:00"} UTC<br/>{status(target)}{jit&&!kept&&!changes[3]&&<><br/>예상 절감 18 MT · $10,800</>}</button>:<span>{ready?"표시할 알림이 없습니다.":"부산항 접안 정보 수신 대기 중"}</span>}</>}
+      <button aria-expanded={queue} onClick={()=>openQueue(!queue)}>알림 센터　{reports.length+(target<0||!ready?0:1)}　{queue?"−":"+"}</button>
+      {queue&&<>
+      <div className="alert-tabs">{["전체","미확인","처리 중"].map((t,k)=><button key={t} aria-pressed={tab===k} onClick={()=>filter(k)}>{t}</button>)}</div>
+      {inbox.map(r=><button key={r.key} className="sim-card" style={{borderLeft:"4px solid "+(r.urgent?colors[0]:colors[2])}}
+        onClick={()=>{selectReport(r.key);focus(r.id,true);markRead(old=>old.includes(r.key)?old:[...old,r.key])}}>
+        <b>{names[r.id]}</b> · {readReports.includes(r.key)?"확인함":"신규"} · {r.utc.slice(-5)} UTC<br/>{r.title}
+      </button>)}
+      {ready&&target>=0&&(tab===0||(tab===1?!seen:!!stages[target]))?<button style={{borderLeft:"4px solid "+color(target)}} className="sim-card" onClick={()=>focus(target,true)}><b>{names[target]}</b>　{seen?"확인함":"신규"} · {jit?"07:00":"12:00"} UTC<br/>{status(target)}{jit&&!kept&&!changes[3]&&!abnormal(3)&&<><br/>예상 절감 18 MT · $10,800</>}</button>:!inbox.length&&<span>{ready?"표시할 알림이 없습니다.":"부산항 접안 정보 수신 대기 중"}</span>}</>}
     </div>
     {wins.map(windowCard)}
     {limit&&<button className="sim-toast" onClick={()=>warn(false)}>정보 창은 최대 5개입니다. 열린 창을 하나 닫아주세요. ×</button>}
@@ -358,9 +401,9 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       {offline&&<button onClick={retry}>다시 연결</button>}
     </section>}
     {syncing&&!intro&&<div className="sim-guide"><div role="status">{errors.length?<button onClick={retry}>다시 연결</button>:"관제 데이터 수신 중"}</div></div>}
-    <Mobile id={phone} select={setPhone} fleet={snapshot.plans.data} equipment={snapshot.equipment.data} ships={ships}
-      onDecision={text=>{setReason(text);update(old=>({...old,3:text?"review":"approved"}));setPhone(-1)}}
-      time={time} done={done} stage={stages[phone]} option={options[phone]||1} target={target}/>
+    <Mobile requestedAt={requestedAt} id={phone} select={setPhone} fleet={snapshot.plans.data} equipment={equipment} receive={receive} ships={ships}
+      onDecision={(i,text)=>{if(i!==target||stages[i]!=="waiting")return;setReason(text);update(old=>({...old,[i]:text?"review":"approved"}));setPhone(-1)}}
+      time={time} done={done} stages={stages} options={options} target={target}/>
     <div className="sim-controls panel">
       <b>DEMO　{scene.title}</b>
       {hold&&analysis?<span>비교 시각 고정</span>:<button onClick={()=>pause(!paused)}>{paused?"▶ 재생":"Ⅱ 일시정지"}</button>}

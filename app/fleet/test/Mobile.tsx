@@ -4,7 +4,8 @@ import type {Data} from "./feeds"
 import {local,kinds,workFor} from "./work"
 import "./mobile.css"
 
-type Props={onDecision:(reason:string)=>void;id:number;select:(id:number)=>void;fleet:Data["plans"];equipment:Data["equipment"];ships:Data["positions"];time:number;done:string[];stage:string;option:number;target:number}
+export type VesselReport={id:number;title:string;details:string[];job?:string;added?:number;inspection?:boolean;urgent?:boolean}
+type Props={requestedAt?:number;receive:(report:VesselReport)=>string;onDecision:(id:number,reason:string)=>void;id:number;select:(id:number)=>void;fleet:Data["plans"];equipment:Data["equipment"];ships:Data["positions"];time:number;done:string[];stages:Record<number,string>;options:Record<number,number>;target:number}
 const titles=["운항 현황","운항 정보 보고","변경 계획 확인","요청 및 회신","작업 일정"]
 const types=["정기","이상","입출항","급유"]
 const stamp=(t:number)=>new Date(Date.UTC(2026,11,27,12)+Math.floor(t*60)*60000).toISOString().slice(0,16)
@@ -58,10 +59,11 @@ export default function Mobile(props:Props){
   </aside>
 }
 
-function Vessel({onDecision,id,active,fleet,ships,equipment,time,done,stage,option,target}:Props&{active:boolean}){
+function Vessel({onDecision,requestedAt,receive,id,active,fleet,ships,equipment,time,done,stages,options,target}:Props&{active:boolean}){
+  const stage=stages[id],option=options[id]??1
   const [page,go]=useState(0),[back,origin]=useState(0),[kind,choose]=useState(0)
   const [history,record]=useState<{message:string;details:string[]}[]>([]),[notice,notify]=useState("")
-  const [finished,finish]=useState<string[]>([]),[job,open]=useState("")
+  const [job,open]=useState("")
   const [answers,answer]=useState<Record<string,string>>({})
   const [filter,tab]=useState(0),[confirm,ask]=useState("")
   const [drafts,save]=useState<number[]>([])
@@ -69,12 +71,13 @@ function Vessel({onDecision,id,active,fleet,ships,equipment,time,done,stage,opti
   const now=hour(time),[from,to,out,eta]=fleet.trips[id],ship=ships[id],eq=equipment[id],change=fleet.changes[id]
   const jit=fleet.jit&&id===3
   const sent=id===target&&["waiting","approved","review"].includes(stage)&&id!==4
-  const plan=!change&&(sent||(!fleet.jit&&id===0&&stage!=="kept"&&!ship.arrived))
+  const plan=!change&&sent
   const variant=sent&&option===2?"C":"B",extra=variant==="B"?4:10
-  const planKey=(sent?"web":"sample")+variant
-  const response=sent&&stage==="approved"?"수신 확인 · 승인 대기":sent&&stage==="review"?"재검토 요청":jit?undefined:answers[planKey]
-  const request=id===1||id===4
-  const jobs=workFor(fleet.schedules[id],eta,delay(change),[...done,...finished])
+  const planKey="plan"+variant
+  const response=sent&&stage==="approved"?"수신 확인 · 승인 대기":sent&&stage==="review"?"재검토 요청":undefined
+  const requestTime=id===4?requestedAt:undefined
+  const request=id===1||(id===4&&target===4&&stage==="review")
+  const jobs=workFor(fleet.schedules[id],eta,delay(change),done)
   const pending=jobs.filter(j=>!j.complete)
   const offset=["부산","요코하마","오사카"].includes(ship.arrived?to:from)?9:8
   const roll=(n:number)=>{go(n);ask("");notify("");scroll.current?.scrollTo(0,0)}
@@ -83,7 +86,17 @@ function Vessel({onDecision,id,active,fleet,ships,equipment,time,done,stage,opti
     const message="M-"+String(history.length+1).padStart(3,"0")+" · "+text+" · "+date(now)+" UTC"
     record(old=>[{message,details},...old]);notify(message)
   }
-  function respond(key:string,text:string,details:string[]=[]){if(jit&&key===planKey)onDecision(text.startsWith("재검토")?text:"");answer(old=>({...old,[key]:text}));ask("");log(text,details)}
+  function respond(key:string,text:string,details:string[]=[]){
+    if(key===planKey){
+      if(!plan||stage!=="waiting")return
+      onDecision(id,text.startsWith("재검토")?text:"")
+      go(0)
+    }else{
+      receive({id,title:text,details,inspection:key==="1"})
+      answer(old=>({...old,[key]:text}))
+    }
+    ask("");log(text,details)
+  }
   const points=(line:number[][])=>line.map(p=>p.join(",")).join(" ")
   const route=<details><summary>항로 보기</summary><svg viewBox="245 245 920 710" aria-label="계획 항로와 실제 항적">
     <polyline points={points(change?.route??fleet.plans[id])} fill="none" stroke="#73869a" strokeWidth="9" strokeDasharray="16 9"/>
@@ -96,14 +109,15 @@ function Vessel({onDecision,id,active,fleet,ships,equipment,time,done,stage,opti
     <small>선내 {date(now+offset)} (UTC+{offset})　/　{date(now)} UTC</small>
     <div className="vp-body" ref={scroll}>
       {page===0&&<>
-        {plan&&<section><strong>{sent?"전달된 변경안":"예시 변경안"} {variant} · {response||"수신 확인 대기"}</strong>
+        {id===4&&request&&!answers[1]&&<section><strong>점검 요청 · 기관실 냉각수 펌프</strong><button className="vp-main" onClick={()=>{tab(1);roll(3)}}>점검 요청 확인</button></section>}
+        {plan&&<section><strong>전달된 변경안 {variant} · {response||"수신 확인 대기"}</strong>
           <p>{jit?"18 → 15 kn · 부산 외항 16:00 도착":to+" 입항 "+extra+"시간 지연 예상"}</p><button className="vp-main" onClick={()=>roll(2)}>변경 계획 확인</button></section>}
         <section><strong>{from} → {to}</strong>
           <p>출항 실적 <b>{local(out,from)} 현지</b></p><p>{jit?"외항 도착":"입항"} {ship.arrived?"실적":"예정"} <b>{local(eta+delay(change),to)} 현지</b></p>
           <p>현재 속력 <b>{ship.arrived?0:ship.speed} kn</b></p>{route}</section>
         <section><strong>연료 및 배출량</strong><p>현재 잔량 <b>{eq.fuel} MT</b></p><p>출항 후 소비량 <b>{eq.consumed} MT</b></p>
           <p>{jit?"접안":"도착"} 예상 잔량 <b>{eq.reserve} MT</b></p><p>항차 누적 CO₂ <b>{eq.carbon} t · 추정</b></p>
-          <details><summary>출처 보기</summary>모의 선박 장비 API · 누적 소비량 × 가상 배출계수 3.114</details></section>
+          <details><summary>출처 보기</summary>모의 선박 장비 API 및 급유 보고 · 누적 소비량 × 가상 배출계수 3.114</details></section>
         <section><strong>작업 예정 {pending.length}건</strong>{kinds.map(k=>{
           const item=pending.find(j=>j.kind===k)
           return <button key={k} className="vp-line" disabled={!item} onClick={()=>work(item.key)}>{k}<b>{item?"있음　›":"없음"}</b></button>
@@ -112,10 +126,16 @@ function Vessel({onDecision,id,active,fleet,ships,equipment,time,done,stage,opti
       </>}
       <div hidden={page!==1}>
         <div className="vp-tabs">{types.map((t,i)=><button key={t} aria-pressed={kind===i} onClick={()=>{choose(i);notify("")}}>{t}</button>)}</div>
+        {kind===3&&pending.some(j=>j.kind==="급유")&&<p>급유 보고를 전송하면 예정된 급유 작업도 완료됩니다.</p>}
         {types.map((t,i)=><div key={t} hidden={kind!==i}>{kind===i||drafts.includes(i)?<Report type={i} now={now} offset={offset} fuel={eq.fuel}
           save={()=>{save(old=>old.includes(i)?old:[...old,i]);notify(t+" 보고 임시 저장")}}
           mark={()=>save(old=>old.includes(i)?old:[...old,i])}
-          send={details=>{save(old=>old.filter(v=>v!==i));log(t+" 보고 모의 접수",details)}}/>:null}</div>)}
+          send={(details,added)=>{
+            const error=receive({id,title:t+" 보고",details,added,urgent:i===1})
+            if(error)return error
+            save(old=>old.filter(v=>v!==i));log(t+" 보고 · 관제 접수",details)
+            return ""
+          }}/>:null}</div>)}
       </div>
       {page===2&&plan&&<>
         <section><strong>{jit||id===0?"감속":id===3?"입항 조정":"우회"}안 {variant} · {response||"수신 확인 대기"}</strong><p>최종 승인 전까지 기존 계획 유지</p></section>
@@ -138,10 +158,10 @@ function Vessel({onDecision,id,active,fleet,ships,equipment,time,done,stage,opti
         <div className="vp-tabs">{["변경 계획","점검 요청","추가 정보","완료 이력"].map((t,i)=><button key={t} aria-pressed={filter===i} onClick={()=>{tab(i);notify("")}}>{t}</button>)}</div>
         {filter===0&&(plan?<section><button onClick={()=>roll(2)}>변경안 {variant} · {response||"확인 대기"} ›</button></section>:<section>확인할 변경 계획이 없습니다.</section>)}
         {[1,2].map(n=><section key={n} hidden={filter!==n}>
-          {!request?<p>대기 중인 요청이 없습니다. ATLAS에서 예시를 볼 수 있습니다.</p>:answers[n]?<p>{answers[n]}</p>:<>
-            <strong>{n===1?"기관실 냉각수 펌프 점검":"냉각수 온도 추가 확인"} · 예시</strong>
-            <p>육상 관제팀 · 12.27 11:55 UTC</p><p>회신 기한 12.27 13:00 UTC {now>1?"· 지연":""}</p>
-            <details><summary>관련 보고 보기</summary>11:45 UTC 냉각수 펌프 진동 발생 · 11:50 UTC 접수</details>
+          {answers[n]?<p>{answers[n]}</p>:!request||(id===4&&n!==1)?<p>대기 중인 요청이 없습니다.</p>:<>
+            <strong>{n===1?"기관실 냉각수 펌프 점검":"냉각수 온도 추가 확인"} · {id===4&&n===1?"관제 요청":"예시"}</strong>
+            <p>육상 관제팀 · {requestTime===undefined?"12.27 11:55":date(requestTime)} UTC</p><p>회신 기한 {date((requestTime??0)+1)} UTC {now>(requestTime??0)+1?"· 지연":""}</p>
+            <details><summary>관련 보고 보기</summary>{id===4?"12:00 UTC 기관 냉각 계통 점검 요청":"11:45 UTC 냉각수 펌프 진동 발생 · 11:50 UTC 접수"}</details>
             <form onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);const text=String(data.get("note")).trim();if(!text)return notify("내용을 입력하세요");respond(String(n),(n===1?"점검":"추가 정보")+" 회신 완료 · "+data.get("value")+(n===2?" °C":"")+" · "+text,summary(e.currentTarget))}}>
             {n===1?<label>점검 결과<select name="value"><option>정상</option><option>이상 확인</option><option>미확인</option></select></label>:<label>냉각수 온도 (°C)<input type="number" step="any" name="value" required/></label>}
             <label>확인 내용 및 조치·미확인 사유<textarea name="note" required maxLength={500}/></label><Attachment/>
@@ -158,7 +178,10 @@ function Vessel({onDecision,id,active,fleet,ships,equipment,time,done,stage,opti
           {job===j.key&&<><p>{j.place}</p><p>{local(j.at,to)} 현지 / {date(j.at)} UTC</p><p>{j.company}</p><p>{j.detail}</p>
             {jit&&plan&&<p>감속안 적용 시 외항 도착 16:00 · 작업까지 1시간 여유</p>}
             {plan&&!j.complete&&j.arrival+extra>=j.at&&<p className="vp-alert">변경안 {variant} 적용 시 {j.offshore?"외항":"항구"} 도착 예상 {local(j.arrival+extra,to)} · 예약 재확인 필요</p>}
-            {!j.complete&&<form onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);if(!String(data.get("place")).trim()||data.getAll("amount").every(v=>Number(v)===0))return notify("작업 장소와 실제 수량 또는 인원을 확인하세요");finish([...finished,j.key]);log(j.kind+" 완료 보고",summary(e.currentTarget))}}>
+            {!j.complete&&<form onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);if(!String(data.get("place")).trim()||data.getAll("amount").every(v=>Number(v)===0))return notify("작업 장소와 실제 수량 또는 인원을 확인하세요");const details=summary(e.currentTarget)
+              const error=receive({id,job:j.key,title:j.kind+" 완료 보고",details,added:j.kind==="급유"?Number(data.get("amount")):undefined})
+              if(error)return notify(error)
+              log(j.kind+" 완료 보고 · 관제 접수",details)}}>
               <label>실제 작업 장소<input name="place" required defaultValue={j.place}/></label>
               <label>작업 시각 (UTC)<input type="datetime-local" required defaultValue={stamp(now)} max={stamp(now)}/></label>
               {(j.kind.startsWith("선원")?["승선 인원","하선 인원"]:[j.kind==="급유"?"급유량 (MT)":"공급 수량"]).map(l=><label key={l}>{l}<input name="amount" type="number" required min={j.kind==="급유"?0.01:0} step={j.kind==="급유"?0.01:1}/></label>)}
@@ -169,12 +192,12 @@ function Vessel({onDecision,id,active,fleet,ships,equipment,time,done,stage,opti
       </>}
     </div>
     {notice&&<div className="vp-notice" role="status">{notice}</div>}
-    <small>{jit?"변경안 응답은 현재 관제 화면에 반영됩니다":"모의 전송 · 이 데모의 모바일 창에만 기록됩니다"}</small>
+    <small>모의 전송 · 현재 관제 화면과 공유 · 다시 시작 시 초기화</small>
     <div className="vp-tabs vp-nav">{["운항 현황","정보 보고","요청/계획"].map((s,i)=><button key={s} aria-pressed={(page===4?0:page===2?3:page)===[0,1,3][i]} onClick={()=>{roll([0,1,3][i]);if(i===2)tab(request?1:0)}}>{s}{i===1&&drafts.length?" · "+drafts.length:""}</button>)}</div>
   </div>
 }
 
-function Report({type,now,offset,fuel,mark,save,send}:{type:number;now:number;offset:number;fuel:number;mark:()=>void;save:()=>void;send:(details:string[])=>void}){
+function Report({type,now,offset,fuel,mark,save,send}:{type:number;now:number;offset:number;fuel:number;mark:()=>void;save:()=>void;send:(details:string[],added?:number)=>string}){
   const [upload,resetUpload]=useState(0)
   const [when,setWhen]=useState(stamp(now)),[correct,edit]=useState(false),[state,status]=useState("항해 중")
   const [error,warn]=useState(""),[second,add]=useState(false),[event,choose]=useState("입항")
@@ -184,7 +207,9 @@ function Report({type,now,offset,fuel,mark,save,send}:{type:number;now:number;of
     for(const field of Array.from(form.querySelectorAll<HTMLInputElement>("input[required],textarea[required]"))){
       if(!field.value.trim()){field.focus();warn("필수 내용을 입력하세요");return}
     }
-    warn("");send(summary(form));form.reset();resetUpload(n=>n+1);setWhen(stamp(now));status("항해 중");add(false);edit(false);choose("입항")
+    const error=send(summary(form),type===3?Number(new FormData(form).get("bunker")):undefined)
+    if(error){warn(error);return}
+    warn("");form.reset();resetUpload(n=>n+1);setWhen(stamp(now));status("항해 중");add(false);edit(false);choose("입항")
   }
   const localTime=when?new Date(Date.parse(when+"Z")+offset*3600000):null
   return <form onChange={mark} onSubmit={submit}>
@@ -193,7 +218,7 @@ function Report({type,now,offset,fuel,mark,save,send}:{type:number;now:number;of
     {type===0&&<>
       <label>운항 상태<select value={state} onChange={e=>status(e.target.value)}>{["항해 중","정박","접안","미확인"].map(s=><option key={s}>{s}</option>)}</select></label>
       {state==="미확인"&&<label>미확인 사유<input required/></label>}
-      <p>장비 잔량 {fuel} MT · 모의 탱크 용량 1,000 MT</p>
+      <p>현재 잔량 {fuel} MT · 모의 탱크 용량 1,000 MT</p>
       <button type="button" onClick={()=>{edit(!correct);mark()}}>{correct?"정정 취소":"장비값 정정"}</button>
       {correct&&<><label>현재 연료 잔량 (MT)<input type="number" min="0" max="1000" step="0.01" defaultValue={fuel} required/></label><label>정정 사유<input required/></label></>}
       <label>최근 24시간 VLSFO 소비량 (MT)<input type="number" step="0.01" min="0" required/></label>
@@ -202,7 +227,7 @@ function Report({type,now,offset,fuel,mark,save,send}:{type:number;now:number;of
     </>}
     {type===1&&<><label>발생 위치<input required/></label><label>설비<input required/></label><label>증상<textarea required maxLength={500}/></label><Attachment key={upload}/></>}
     {type===2&&<><label>항구<input required/></label><label>이벤트<select value={event} onChange={e=>choose(e.target.value)}>{["입항","대기 시작","접안","출항"].map(s=><option key={s}>{s}</option>)}</select></label>{event==="대기 시작"&&<label>대기 사유<input required/></label>}</>}
-    {type===3&&<><label>급유항·위치<input required/></label><label>연료 종류<select><option>VLSFO</option><option>MGO</option></select></label><label>실제 급유량 (MT)<input type="number" required min="0.01" step="0.01"/></label></>}
+    {type===3&&<><label>급유항·위치<input required/></label><label>연료 종류<select><option>VLSFO</option><option>MGO</option></select></label><label>실제 급유량 (MT)<input name="bunker" type="number" required min="0.01" step="0.01"/></label></>}
     <label>특이 사항 (선택)<textarea maxLength={500}/></label>
     {error&&<small role="alert">{error}</small>}
     <div className="vp-tabs"><button type="button" onClick={save}>임시 저장</button><button className="vp-main">보고 전송</button></div>

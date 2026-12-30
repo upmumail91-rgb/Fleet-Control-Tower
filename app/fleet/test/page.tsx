@@ -1,0 +1,264 @@
+"use client"
+import {useEffect,useRef,useState} from "react"
+import ForecastExample from "../ForecastExample"
+import Schedule from "./Schedule"
+import {base} from "../../path"
+import {Change,Point,events,movement,names,plans,ports,proposal,scenarios,date,hour,trips} from "./model"
+import "./demo.css"
+
+const colors=["#ce3029","#d96910","#168578","#475569","#9ca3af"]
+// 시연용 항만별 혼잡도
+const congestion:Record<string,"원활"|"보통"|"혼잡">={
+  상하이:"보통",부산:"혼잡",칭다오:"원활",오사카:"보통",요코하마:"원활",가오슝:"원활"
+}
+const congestionColor={원활:"#117565",보통:"#996000",혼잡:"#bc392b"}
+const modes=["운항 현황","연료 상태","탄소배출 상태"]
+const levels=["즉각 확인","사전 대응","개선 기회","정상","판단 불가"]
+const line=(a:Point[])=>a.map(p=>p.join(",")).join(" ")
+const coord=(p:Point)=>"translate("+p.join(" ")+")"
+const home:Point=[688,519]
+type Stage="info"|"compare"|"send"|"waiting"|"approved"|"review"
+type WindowState={id:number;left:number;top:number;mini:boolean;height?:number}
+export default function Test(){
+  const [index,pick]=useState(-1),[run,reset]=useState(0)
+  if(index>=0)return <Fleet key={run} index={index} restart={()=>reset(run+1)} exit={()=>pick(-1)}/>
+  return <div className="scenario-list">
+    <h2>관제 시나리오</h2><p>모의 선박 6척으로 관제 업무를 체험해 보세요. 시나리오마다 한 가지 상황에 집중할 수 있습니다.</p>
+    {scenarios.map(({title,task,id},i)=><button key={title} onClick={()=>pick(i)}>
+      <span>0{i+1}</span><strong>{title}</strong><span>{id<0?"전체 선대":names[id]}</span><span>{task}</span><b>데모 실행 ↗</b>
+    </button>)}
+  </div>
+}
+function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void}){
+  const scene=scenarios[index],target=scene.id
+  const [intro,guide]=useState(true),[schedule,calendar]=useState(false)
+  const [time,tick]=useState(0),[speed,setSpeed]=useState(1),[paused,pause]=useState(false)
+  const [size,resize]=useState([1280,800]),[center,pan]=useState<Point>(home),[zoom,scale]=useState(1)
+  const [w,h]=size,small=w<=900,ratio=Math.min(w/1100,h/710)*zoom
+  const drag=useRef<{x:number;y:number;origin:Point}|null>(null)
+  const [wins,setWins]=useState<WindowState[]>([]),[hover,highlight]=useState(-1)
+  const [mode,setMode]=useState([true,true,true]),[query,search]=useState("")
+  const [weather,setWeather]=useState(true),[traffic,setTraffic]=useState(true),[layers,setLayers]=useState(false)
+  const [showRoutes,setShowRoutes]=useState(true)
+  const [routes,show]=useState([true,target===1,false])
+  const [changes,apply]=useState<Record<number,Change>>({})
+  const [stages,update]=useState<Record<number,Stage>>({})
+  const [options,choose]=useState<Record<number,number>>({})
+  const [seen,read]=useState(false),[queue,openQueue]=useState(true),[tab,filter]=useState(0)
+  const [limit,warn]=useState(false)
+  const [full,fullscreen]=useState(false)
+  useEffect(()=>{
+    const measure=()=>{resize([innerWidth,innerHeight]);fullscreen(!!document.fullscreenElement)}
+    measure();window.addEventListener("resize",measure);document.addEventListener("fullscreenchange",measure)
+    return ()=>{window.removeEventListener("resize",measure);document.removeEventListener("fullscreenchange",measure)}
+  },[])
+  useEffect(()=>{
+    if(paused||intro||schedule)return
+    const timer=setInterval(()=>tick(t=>Math.min(900,t+.1*speed)),100)
+    return ()=>clearInterval(timer)
+  },[paused,speed,intro,schedule])
+  const ships=names.map((_,i)=>movement(i,time,target,changes[i]))
+  const id=wins.filter(win=>!win.mini).at(-1)?.id??target
+  const ship=ships[id],change=changes[id],incident=id===target&&id>=0
+  const preview=incident&&!change&&id!==4&&!ship.arrived?proposal(id,ship.history,options[id]||1):null
+  const level=(i:number)=>i!==target?3:i===0||i===4?0:1
+  const color=(i:number)=>colors[level(i)]
+  const fuel=(i:number)=>Math.round(610+i*7-(changes[i]?changes[i].at+(time-changes[i].at)*(changes[i].option===1?.78:.62):time)*.62)
+  const velocity=(i:number)=>ships[i].arrived?0:changes[i]&&i===0?(changes[i].option===1?14:11):18
+  function status(i:number){
+    if(i!==target)return ships[i].arrived?"입항 완료":"정상 운항"
+    if(changes[i])return "v2 적용 · 후속 확인"
+    if(stages[i]==="waiting")return "선박 응답 대기"
+    if(stages[i]==="approved")return "수신 확인 · 승인 대기"
+    if(stages[i]==="review")return i===4?"점검 결과 대기":"재검토 요청"
+    return events[i][0]
+  }
+  function fit(i:number){
+    const [x,y]=ships[i].p
+    pan([x+(small?0:155),y+(small?330:0)])
+    scale(small?1.45:1.14)
+  }
+  function position(n:number):Point{
+    return [Math.max(10,w-620-(n%3)*38),Math.min(h-180,98+n*56)]
+  }
+  function focus(i:number,locate=false){
+    const existing=wins.find(a=>a.id===i)
+    if(!existing&&wins.length>=5){warn(true);search("");fit(i);return}
+    const [left,top]=position(wins.length)
+    setWins([...wins.filter(a=>a.id!==i),existing?{...existing,mini:false}:{id:i,left,top,mini:false}])
+    if(locate||small)fit(i)
+    if(i===target){read(true);if(!stages[i])update(old=>({...old,[i]:"info"}))}
+    search("");setLayers(false);warn(false)
+    if(small)openQueue(false)
+  }
+  function arrange(){
+    const columns=Math.max(1,Math.floor((w-465)/326))
+    const step=Math.max(85,Math.min(260,Math.floor((h-211)/Math.ceil(wins.length/columns))))
+    warn(false)
+    setWins(wins.map((win,n)=>({...win,left:204+n%columns*326,top:90+Math.floor(n/columns)*step,height:step-8,mini:false})))
+  }
+  const matches=[...names,...Object.keys(ports)].filter(n=>n.toLowerCase().includes(query.trim().toLowerCase()))
+  function find(name:string){
+    if(ports[name]){setTraffic(true);pan(ports[name]);scale(2);search("")}
+    else if(name)focus(names.indexOf(name),true)
+  }
+  const zoomBy=(factor:number)=>scale(v=>Math.max(.3,Math.min(5,v*factor)))
+  const danger=target===2
+  const offsetX=w/2-center[0]*ratio,offsetY=h/2-center[1]*ratio
+  const visiblePorts=traffic&&(!small||zoom>1.8)?Object.entries(ports):[]
+  const labels:Point[]=[]
+  const labelWidth=small?101:112,labelHeight=24+15*mode.filter(Boolean).length
+  const markers=ships.map(({p})=>[offsetX+p[0]*ratio,offsetY+p[1]*ratio])
+  for(const [x,y] of markers){
+    const slots=[0,-1,1,-2,2,-3,3].flatMap(n=>[20,-labelWidth-20].map(dx=>[x+dx,y-labelHeight/2+n*(labelHeight+5)] as Point))
+    const place=slots.find(([a,b])=>a>3&&a+labelWidth<w-3&&b>80&&b+labelHeight<h-85
+      &&!markers.some(([mx,my])=>mx>a-15&&mx<a+labelWidth+15&&my>b-14&&my<b+labelHeight+14)
+      &&!visiblePorts.some(([,p])=>{
+        const px=offsetX+p[0]*ratio,py=offsetY+p[1]*ratio
+        return a<px+110&&a+labelWidth>px-8&&b<py+16&&b+labelHeight>py-16
+      })
+      &&!labels.some(([lx,ly])=>Math.abs(a-lx)<labelWidth+4&&Math.abs(b-ly)<labelHeight+4))
+    labels.push(place||slots[x>w/2?1:0])
+  }
+  function leave(){if(document.fullscreenElement)document.exitFullscreen();exit()}
+  function windowCard(win:WindowState){
+    const id=win.id,ship=ships[id],incident=id===target,change=changes[id]
+    const stage=stages[id]||"info",option=options[id]||1
+    const preview=incident&&!change&&id!==4&&!ship.arrived?proposal(id,ship.history,option):null
+    const active=wins.filter(v=>!v.mini).at(-1)?.id===id
+    if(win.mini||small&&!active)return null
+    function next(state:Stage){
+      if(state==="compare"){setWins(old=>old.map(a=>a.id===id?{...a,left:Math.max(12,w-730),top:94,height:undefined}:a));setShowRoutes(true);show([true,true,true]);fit(id)}
+      update(old=>({...old,[id]:state}))
+    }
+    const width=win.height?316:stage==="compare"||stage==="send"?454:316
+    const left=Math.max(4,Math.min(win.left,w-width-12)),top=Math.max(4,Math.min(win.top,h-(win.height?125:235)))
+    return <aside key={id} aria-label={names[id]+" 선박 정보"} className={"sim-hud panel"+(active?" current":"")}
+      style={{left,top,width,maxHeight:Math.min(h-top-92,win.height??h),borderTopColor:color(id)}}
+      onPointerDown={()=>{if(!active)focus(id)}} onMouseEnter={()=>highlight(id)} onMouseLeave={()=>highlight(-1)}>
+      <div className="ship-title" onPointerDown={e=>{
+        if(small||(e.target as Element).closest("button"))return
+        const x=e.clientX-left,y=e.clientY-top,el=e.currentTarget
+        el.setPointerCapture(e.pointerId)
+        el.onpointermove=ev=>setWins(old=>old.map(a=>a.id===id?{...a,height:undefined,left:ev.clientX-x,top:ev.clientY-y}:a))
+        el.onlostpointercapture=()=>{el.onpointermove=null}
+      }}>
+        <b style={{color:color(id)}}>{names[id]}</b>
+        <button onClick={()=>fit(id)}>위치 찾기</button>
+        <button aria-label={names[id]+" 최소화"} onClick={()=>{setWins(wins.map(a=>a.id===id?{...a,mini:true}:a));highlight(-1)}}>−</button>
+        <button aria-label={names[id]+" 닫기"} onClick={()=>{setWins(wins.filter(a=>a.id!==id));warn(false);highlight(-1)}}>×</button>
+      </div>
+      <strong>{status(id)} · {trips[id][0]} → {trips[id][1]}</strong>
+      <div className="sim-metrics">{[["최근 위치",date(hour(time)).slice(-5)+" UTC"],["연료 잔량",fuel(id)+" MT"],["운항 속도",velocity(id)+" kn"]].map(([a,b])=><div key={a}>{a}<strong>{b}</strong></div>)}</div>
+      {incident&&<div className="sim-strip">{events[id][2]}</div>}
+      {stage==="info"&&<>
+        {id===2&&incident&&<ForecastExample/>}
+        {incident&&<p>{events[id][1]} · 12:00 UTC 발생</p>}
+        {id===1&&incident&&<p>허용 범위 밖 항적을 빨간색으로 표시했습니다. 원래 항로와 우회안을 비교하세요.</p>}
+        {id===0&&incident&&<p>기준 소비량 400 MT · 예상 소비량 {change?(change.option===1?440:420):480} MT</p>}
+        {change&&<p>승인된 계획으로 이동 중입니다. 다음 보고에서 해소 여부를 확인하세요.</p>}
+        {preview&&<button className="primary" onClick={()=>next("compare")}>AI 대응안 비교 →</button>}
+        {id===4&&incident&&<button onClick={()=>next("review")}>점검 결과 요청</button>}
+        {!incident&&<p>현재 미해결 사건이 없습니다.</p>}
+      </>}
+      {(stage==="compare"||stage==="send")&&<>
+        <h3>{stage==="send"?"변경 계획 전달":"AI 대응안 비교 · 모의 분석"}</h3>
+        <table><thead><tr><th>비교 항목</th><th>현재 유지</th>{[1,2].map(v=><th key={v}><button aria-pressed={option===v} onClick={()=>choose({...options,[id]:v})}>{option===v?"●":"○"} 대안 {v===1?"B":"C"}</button></th>)}</tr></thead>
+        <tbody>{[["운항 방법","기존 계획",id===0?"감속 운항":id===3?"입항 조정":"우회 운항",id===0?"추가 감속":"장거리 우회"],["연료 소비",...(id===0?["480 t","440 t","420 t"]:["120 t","128 t","142 t"])],["탄소배출",...(id===0?["1498 t","1373 t","1310 t"]:["374 t","399 t","442 t"])],["도착 영향","기준","+4시간","+10시간"]].map(r=><tr key={r[0]}>{r.map((value,i)=><td key={i} className={i===option+1?"picked":""}>{value}</td>)}</tr>)}</tbody></table>
+        <p>{id===0?"감속으로 예상 소비량을 줄이는 대신 도착이 늦어집니다.":"초록색 점선은 제안 항로입니다. 일정과 추가 연료 소비를 확인하세요."}</p>
+        <div className="sim-row"><button onClick={()=>next(stage==="send"?"compare":"info")}>이전</button><button className="primary" onClick={()=>next(stage==="send"?"waiting":"send")}>{stage==="send"?"선박에 계획 전달":"선택안 검토 완료"}</button></div>
+      </>}
+      {stage==="waiting"&&<><p>변경안 {option===1?"B":"C"} 전달 완료 · 모의 선박 응답을 선택하세요.</p><button onClick={()=>next("review")}>재검토 요청</button><button className="primary" onClick={()=>next("approved")}>선박 수신 확인</button></>}
+      {stage==="review"&&<><p>{id===4?"점검 결과 대기 중":"선박에서 일정 재검토를 요청했습니다."}</p>{id!==4&&<button onClick={()=>next("compare")}>대응안 다시 검토</button>}</>}
+      {stage==="approved"&&<><p>수신 확인 완료 · 협의와 승인이 완료된 상황을 시연합니다.</p><button disabled={!preview} className="primary" onClick={()=>{if(preview){apply({...changes,[id]:{at:time,route:preview,option}});next("info");setShowRoutes(true);show([true,true,true]);pause(false)}}}>모의 승인 후 변경 항로 적용</button></>}
+    </aside>
+  }
+  return <div className="sim">
+    <svg className="sim-sea" aria-label="동아시아 모의 선박 관제 지도" onWheel={e=>zoomBy(e.deltaY>0?.88:1.13)}
+      onPointerDown={e=>{if((e.target as Element).closest('[role=button]'))return;e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX,y:e.clientY,origin:center}}}
+      onPointerMove={e=>{const d=drag.current;if(d)pan([d.origin[0]-(e.clientX-d.x)/ratio,d.origin[1]-(e.clientY-d.y)/ratio])}}
+      onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null}>
+      <g transform={`translate(${offsetX} ${offsetY}) scale(${ratio})`}>
+        <image href={base+"/fleet-land.svg"} x="-640" y="-564" width="2600" height="2162"/>
+        <g fill="#a1aab2" fontSize="18" fontWeight="600" textAnchor="middle">
+          <text x="250" y="400">중국 연안</text><text x="573" y="246">한반도</text><text x="964" y="260">일본</text>
+          <text x="498" y="656">동중국해</text><text x="949" y="692">북서태평양</text>
+        </g>
+        {weather&&<g><ellipse cx="520" cy="558" rx="60" ry="43" fill="#a4afb8" fillOpacity={danger?.48:.18} stroke="#828f99" strokeDasharray="4 4"/>
+          <text x="520" y="557" textAnchor="middle" fontSize="12" fill="#46515a">{danger?"기상 위험 구역":"기상 관측 구역"}</text></g>}
+        {showRoutes&&<g fill="none" pointerEvents="none" stroke="#456c9a" strokeLinejoin="round" strokeDasharray="6 5">
+          {plans.map((plan,i)=>i!==id&&plan.length>1&&<polyline key={names[i]} points={line(changes[i]?.route??plan)} strokeWidth={(hover===i?2.5:1.6)/ratio} opacity={hover===i||!ship?0.86:0.48}/>)}
+        </g>}
+        {showRoutes&&ship&&<g fill="none" strokeWidth={2.5/ratio} strokeLinejoin="round">
+          {routes[0]&&<polyline points={line(plans[id]||ship.path)} stroke="#456c9a" strokeDasharray="6 5"/>}
+          {routes[2]&&(change||preview)&&<polyline points={line(change?change.route.slice(-4):preview!.slice(-4))} stroke="#15775e" strokeDasharray="12 5"/>}
+          {routes[1]&&<polyline points={line(ship.history)} stroke="#22282e"/>}
+          {routes[1]&&id===1&&incident&&<polyline points={line(ship.history.slice(1,change?change.route.length-3:undefined))} stroke="#bc392b" strokeWidth={4/ratio}/>}
+        </g>}
+        {visiblePorts.map(([name,p])=><g key={name} role="button" aria-label={name+" "+congestion[name]} transform={coord(p)+" scale("+1/ratio+")"} onClick={()=>find(name)}>
+          <rect x="-4" y="-12" width="108" height="24" rx="3" fill="white" stroke="#bbc2c8"/>
+          <circle cx="6" cy="0" r="3.5" fill={congestionColor[congestion[name]]}/>
+          <text x="15" y="4" fontSize="12">{name}</text>
+          <text x="96" y="4" textAnchor="end" fontSize="12" fontWeight="600" fill={congestionColor[congestion[name]]}>{congestion[name]}</text></g>)}
+        {ships.map(({p,angle},i)=>{
+          const selected=hover===i||id===i
+          const details=[trips[i][0]+" → "+trips[i][1],fuel(i)+" MT",Math.round((610+i*7-fuel(i))*3.12+260)+" tCO₂"].filter((_,k)=>mode[k])
+          const x=labels[i][0]-markers[i][0],y=labels[i][1]-markers[i][1]
+          return <g key={i} role="button" aria-label={names[i]} tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")focus(i)}} onClick={()=>focus(i)} transform={coord(p)+" scale("+1/ratio+")"}>
+            {target===i&&!seen&&<circle r="15" className="sim-pulse" fill="none" stroke={color(i)}/>}
+            {selected&&<circle r="19" fill="white" stroke={color(i)} strokeWidth="2"/>}
+            <g transform={"rotate("+angle.toFixed(2)+")"}>
+              <path d="M-14 -6H5Q13 -5 16 0Q13 5 5 6H-14Z" fill={color(i)} stroke="#fff" strokeWidth="1.4"/>
+              <path d="M-10 -4H-7V4H-10Z M-4 -3H1V3H-4Z M3 -3H7V3H3Z" fill="white" opacity=".8"/>
+            </g>
+            <line x1={x>0?13:-13} x2={x>0?x:x+labelWidth} y2={y+labelHeight/2} stroke={color(i)} pointerEvents="none"/>
+            <g transform={coord([x,y])}>
+              <rect width={labelWidth} height={labelHeight} rx="4" fill="white" stroke={selected?color(i):"#cbd2d6"} strokeWidth={selected?2:1}/>
+              <text x="8" y="16" fontSize="13" fontWeight="750" fill={color(i)}>{names[i]}</text>
+              {details.map((v,k)=><text key={k} x="8" y={32+15*k} fontSize="12" fill="#404852">{v}</text>)}
+            </g>
+          </g>
+        })}
+      </g>
+    </svg>
+    <div className="sim-brand panel">Fleet Control Tower <span>모의 선대 · 6척</span></div>
+    <div className="sim-search panel"><input value={query} placeholder="선박 또는 항만 검색" aria-label="선박 또는 항만 검색" onChange={e=>search(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")find(matches[0]);if(e.key==="Escape")search("")}}/>
+      {query&&<div>{matches.length?matches.map(n=><button key={n} onClick={()=>find(n)}>{n}</button>):"일치하는 결과 없음"}</div>}
+    </div>
+    <div className="sim-clock panel"><span>{date(hour(time))} UTC</span><button onClick={()=>calendar(true)}>스케줄 전체보기</button></div>
+    {small&&<button className="sim-layer-button panel" onClick={()=>setLayers(!layers)}>지도 레이어</button>}
+    {(!small||layers)&&<div className="sim-layers panel"><b>지도 레이어</b><label>선박 정보 · 최소 1개</label>
+      {modes.map((m,i)=><button key={m} disabled={mode[i]&&mode.filter(Boolean).length===1} aria-pressed={mode[i]} onClick={()=>setMode(mode.map((v,j)=>j===i?!v:v))}>{mode[i]?"☑":"☐"}　{m}</button>)}
+      <label>항로 및 환경 정보</label>
+      <button aria-pressed={showRoutes} onClick={()=>setShowRoutes(!showRoutes)}>항로 표시　{showRoutes?"ON":"OFF"}</button>
+      <button aria-pressed={weather} onClick={()=>setWeather(!weather)}>기상 · 해상　{weather?"ON":"OFF"}</button>
+      <button aria-pressed={traffic} onClick={()=>setTraffic(!traffic)}>항만 혼잡도　{traffic?"ON":"OFF"}</button>
+      {showRoutes&&ship&&<><label>{names[id]} · 항로 비교</label>{["계획 항로","실제 항적",change?"변경 계획":"우회 항로"].map((r,i)=><button key={r} disabled={i===2&&!change&&!preview} aria-pressed={routes[i]} onClick={()=>show(routes.map((v,j)=>i===j?!v:v))}>{routes[i]?"☑":"☐"}　{r}</button>)}</>}
+    </div>}
+    <div className="sim-alerts panel">
+      <button aria-expanded={queue} onClick={()=>openQueue(!queue)}>알림 센터　{target<0?0:1}　{queue?"−":"+"}</button>
+      {queue&&<><div className="alert-tabs">{["전체","미확인","처리 중"].map((t,k)=><button key={t} aria-pressed={tab===k} onClick={()=>filter(k)}>{t}</button>)}</div>
+      {target>=0&&(tab===0||(tab===1?!seen:!!stages[target]))?<button style={{borderLeft:"4px solid "+color(target)}} className="sim-card" onClick={()=>focus(target,true)}><b>{names[target]}</b>　{seen?"확인함":"신규"} · 12:00<br/>{status(target)}</button>:<span>표시할 알림이 없습니다.</span>}</>}
+    </div>
+    {wins.map(windowCard)}
+    {limit&&<button className="sim-toast" onClick={()=>warn(false)}>정보 창은 최대 5개입니다. 열린 창을 하나 닫아주세요. ×</button>}
+    <div className="sim-zoom panel"><button onClick={()=>zoomBy(1.3)}>＋</button><button onClick={()=>zoomBy(.77)}>−</button><button onClick={()=>{scale(1);pan(home)}}>전체</button></div>
+    <div className="sim-legend panel">{levels.map((l,i)=><span key={l}><i style={{background:colors[i]}}/>{l}</span>)}</div>
+    {wins.length>0&&<div className="win-dock">{wins.map(a=><button key={a.id} aria-pressed={a.id===id&&!a.mini} onClick={()=>focus(a.id,true)}>{a.mini?"+ ":""}{names[a.id]}</button>)}
+      {!small&&<button onClick={arrange}>창 정리</button>}<button onClick={()=>{setWins([]);warn(false);highlight(-1)}}>모두 닫기</button>
+    </div>}
+    <div className="sim-controls panel">
+      <b>DEMO　{scene.title}</b>
+      <button onClick={()=>pause(!paused)}>{paused?"▶ 재생":"Ⅱ 일시정지"}</button>
+      <select aria-label="배속" value={speed} onChange={e=>setSpeed(+e.target.value)}>{[1,2,4].map(x=><option key={x} value={x}>{x}×</option>)}</select>
+      <button onClick={restart}>↻ 다시 시작</button>
+      <button onClick={leave}>시나리오 변경</button>
+      {typeof document!=="undefined"&&document.fullscreenEnabled&&<button onClick={()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>fullscreen(false))}}>{full?"축소":"전체 화면"}</button>}
+      <button onClick={leave}>종료 ×</button>
+    </div>
+    {intro&&<div className="sim-guide"><div><small>DEMO　0{index+1}　/　{target<0?"전체 선대":names[target]}</small><h2>{scene.title}</h2><p>{scene.task}</p><p>시연용 모의 데이터이며 실제 선박에 전송되지 않습니다.</p><button onClick={leave}>목록</button> <button className="primary" autoFocus onClick={()=>{guide(false);if(small)openQueue(target>=0)}}>테스트 시작 →</button></div></div>}
+    {schedule&&<Schedule scenario={target} changes={changes} time={time} close={()=>calendar(false)} onMap={i=>{calendar(false);focus(i,true)}}/>}
+  </div>
+}
+
+

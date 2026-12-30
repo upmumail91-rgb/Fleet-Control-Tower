@@ -1,18 +1,15 @@
-import "@fontsource-variable/inter/index.css"
+import Navigation from "./Navigation"
+import BackToTop from "./BackToTop"
 import "pretendard/dist/web/variable/pretendardvariable.css"
 import {base} from "./path"
 import "./style.css"
 
 export const metadata = {title:"나림 · Portfolio"}
 export default function Layout({children}:{children:React.ReactNode}){
-  return <html lang="ko"><body>
-    <header><a href={base+"/"} className="logo" title="Product Design" aria-label="Product Design 홈">Product Design</a><nav>
-      {["About","Project","Career","Skills","Contact"].map(id=><a key={id} href={base+"/#"+id}>{id==="Project"?"Work":id}</a>)}
-    </nav></header>
+  return <html lang="ko"><body id="Home">
+    <header><a href={base+"/"} className="logo" title="Product Design" aria-label="Product Design 홈">Product Design</a><Navigation/></header>
     <main>{children}</main>
-    <footer><a href={base+"/"}>나림 · Portfolio</a><a href="#">맨 위로 ↑</a></footer>
+    <footer><a href={base+"/"}>나림 · Portfolio</a></footer>
+    <BackToTop/>
   </body></html>
 }
-
-
-

@@ -1,0 +1,38 @@
+.sched-modal{border:none;border-radius:12px;width:min(1160px,96vw);padding:0;max-height:90dvh;color:#242930}
+.sched-modal::backdrop{background:#13212e77}
+.schedule{font-size:14px;line-height:1.6;text-align:left;background:white;padding:clamp(14px,3vw,36px);border:1px solid #ddd;border-radius:10px}
+.sched-head,.sched-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sched-head{justify-content:space-between;font-size:20px}
+.sched-meta{color:#5b646d;margin:6px 0 18px}
+.sched-tools{margin-bottom:16px}
+.schedule :is(button,input,select){font:inherit;font-size:14px;color:#252b32;background:#f2f4f5;border:0;border-radius:5px;padding:8px 12px;cursor:pointer}
+.schedule input{margin-left:auto;cursor:text;min-width:0}
+.schedule button[aria-pressed=true],.schedule .sched-details button{background:#20262c;color:white}
+.sched-scroll{overflow:auto}
+.schedule table{width:100%;min-width:790px;white-space:nowrap}
+.schedule :is(th,td){text-align:left;border:none;border-bottom:1px solid #e1e5e8;min-width:0;padding:12px 8px;vertical-align:middle;background:white}
+.schedule thead th,.schedule .sched-details{background:#f4f6f8}
+.schedule tbody tr{cursor:pointer}
+.schedule tbody tr:hover :is(td,th){background:#f8f9fa}
+.schedule em{color:#ad4017;font-style:normal;display:block;font-size:12px}
+.sched-details{padding:16px;line-height:2}
+.sched-line{position:relative;background:#eee;height:18px}
+.sched-line>*{position:absolute}
+.sched-line i{background:#708694;top:6px;height:6px}
+.sched-line b{border-left:2px solid #c54023;top:-5px;height:28px}
+.sched-line span{color:#07796b;top:-2px}
+@media(max-width:680px){.sched-tools input{margin-left:0;width:155px}.schedule tbody th{position:sticky;left:0;z-index:1}}
+.sim .schedule button[aria-pressed=true],.board-viewer .schedule button[aria-pressed=true]{color:white;background:#20262c}
+@media(max-width:680px){
+ .sched-list table,.sched-list tbody,.sched-list tr,.sched-list td,.sched-list th{display:block;width:100%;min-width:0;white-space:normal}
+ .sched-list thead{display:none}
+ .sched-list tr:not(.expanded-trip){padding:10px 0;border-top:1px solid #ccd2d8}
+ .sched-list tbody :is(th,td){border:none;padding:3px 0;font-size:13px}
+ .sched-list tr:not(.expanded-trip) td:before{display:inline-block;color:#66717b;width:76px}
+ .sched-list td:nth-child(2):before{content:"항로"}
+ .sched-list td:nth-child(3):before{content:"출항 실적"}
+ .sched-list td:nth-child(4):before{content:"입항 예정"}
+ .sched-list td:nth-child(5):before{content:"급유 예정"}
+ .sched-list td:nth-child(6):before{content:"상태"}
+ .sched-modal .sched-head{position:sticky;top:0;z-index:3;background:white;padding:6px 0}
+}

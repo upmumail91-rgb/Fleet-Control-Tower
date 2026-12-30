@@ -1,0 +1,141 @@
+body:has(.sim){overflow:hidden}
+body:has(.sim)>:is(header,footer,.back-top),.fleet-shell:has(.sim)>:not(.sim){display:none}
+.sim{position:fixed;inset:0;z-index:50;background:#e9ecee;color:#272e34;font:14px/1.55 "Pretendard Variable",sans-serif;letter-spacing:-.02em;overflow:hidden;--pad:clamp(16px,2vw,36px);--side:clamp(284px,24vw,370px)}
+.sim-sea{width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;background-image:linear-gradient(#c8cfd44a 1px,transparent 1px),linear-gradient(90deg,#c8cfd44a 1px,transparent 1px);background-size:80px 80px}
+.sim-sea:active{cursor:grabbing}
+.sim [role=button],.sim button,.sim select{cursor:pointer}
+.sim [role=button]:hover{filter:drop-shadow(0 1px 4px #67727d)}
+.sim .panel{position:absolute;background:#fff;border:1px solid #cbd1d5;border-radius:6px;padding:12px;box-shadow:0 2px 6px #25324206}
+.sim :is(button,input,select){font:inherit;color:inherit;letter-spacing:inherit;border:1px solid transparent;background:#f2f4f5;border-radius:4px;padding:7px 10px}
+.sim button:hover,.sim select:hover{border-color:#7b858e}
+.sim button[aria-pressed=true],.sim .picked,.sim .sim-strip{background:#d9dfe3}
+.sim button.primary{background:#30363c;color:white;flex:1}
+.sim button:disabled{opacity:.5}
+.sim .sim-brand,.sim .sim-clock,.sim .sim-search{top:var(--pad);height:50px;display:flex;align-items:center;gap:16px;font-weight:650}
+.sim .sim-brand{left:var(--pad);font-size:18px}
+.sim-brand span{background:#d6dce0;font-size:13px;border-radius:4px;padding:4px 18px}
+.sim .sim-clock{right:var(--pad);justify-content:space-between;width:var(--side)}
+.sim-clock a{border-left:1px solid #dfe2e4;padding-left:12px}
+.sim-clock span,.sim label{color:#717c84;font-size:12px}
+.sim .sim-search{width:min(26vw,320px);left:50%;transform:translateX(-50%);padding:0;z-index:5}
+.sim-search input{width:100%;height:100%;background:white;font-weight:400}
+.sim-search>div{position:absolute;top:100%;background:white;width:100%;max-height:36vh;overflow:auto;padding:8px}
+.sim-search button{display:block;width:100%;text-align:left;background:white}
+.sim .sim-layers,.sim .sim-alerts,.sim .sim-hud{top:calc(var(--pad) + 64px);display:flex;flex-direction:column;gap:7px;max-height:calc(100% - var(--pad)*2 - 146px);overflow:auto}
+.sim .sim-layers{left:var(--pad);width:172px;z-index:3}
+.sim-layers button,.sim-alerts button{text-align:left}
+.sim-layers label{margin-top:6px}
+.sim .sim-alerts,.sim .sim-hud{right:var(--pad);width:var(--side)}
+.sim-alerts button:first-child{background:white;font-weight:650}
+.sim .sim-card{border:1px solid #d5dade;padding:10px}
+.sim-card b{font-size:15px}
+.sim .sim-hud{width:min(390px,44vw);padding:16px;gap:12px;overscroll-behavior:contain}
+.sim .wide{width:min(570px,50vw)}
+.sim-row,.sim-metrics{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.sim-row b{font-size:16px}
+.sim-row button{flex-shrink:0}
+.sim-strip,.sim-metrics div{padding:10px;border-radius:4px}
+.sim-metrics div{flex:1;background:#f1f3f5;font-size:12px}
+.sim-metrics strong{display:block;font-size:15px}
+.sim-hud :is(p,h3,.forecast-example){margin:0}
+.sim-hud .forecast-example{padding:10px;background:#f3f5f6;border:0}
+.sim-hud .forecast-options{gap:4px}
+.sim-hud .forecast-options button{font-size:12px;padding:5px 6px}
+.sim-hud table{min-width:0;width:100%;font-size:13px;border-collapse:collapse}
+.sim-hud :is(th,td){min-width:0;text-align:center;padding:6px 2px;border:1px solid #dfe3e6}
+.sim-hud th button{padding:4px}
+.sim .sim-zoom{right:var(--pad);bottom:var(--pad);display:flex;gap:4px;padding:6px}
+.sim .sim-controls,.sim .sim-legend{display:flex;gap:5px;align-items:center;bottom:var(--pad);padding:6px}
+.sim .sim-controls{left:54%;transform:translateX(-50%)}
+.sim-controls select:nth-child(3){width:115px}
+.sim .sim-legend{left:var(--pad);gap:12px;font-size:12px;padding:15px 12px}
+.sim-legend i{display:inline-block;width:8px;height:8px;border:1px solid #707980;border-radius:50%;margin-right:5px}
+.sim-credit{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-size:10px;white-space:nowrap;color:#5f6b76}
+.sim .sim-toast{position:absolute;left:50%;top:calc(var(--pad) + 70px);transform:translateX(-50%);background:#2b3239;color:white;padding:10px 18px;box-shadow:0 4px 12px #26364422}
+.sim-pulse{animation:sim-ping 2s ease-out infinite}
+@keyframes sim-ping{from{r:12px;opacity:1}to{r:28px;opacity:0}}
+@media(prefers-reduced-motion:reduce){.sim-pulse{animation:none}}
+@media(max-width:1150px){
+  .sim .sim-legend{display:none}
+  .sim .sim-controls{left:var(--pad);transform:none}
+  .sim-brand span,.sim-clock span{display:none}
+  .sim .sim-clock{width:auto}
+}
+@media(max-width:819px){
+  .sim{--pad:10px;font-size:12px}
+  .sim .sim-brand,.sim .sim-clock{height:38px;font-size:13px;padding:6px;gap:6px}
+  .sim-clock a{padding-left:5px}
+  .sim .sim-search{left:10px;top:55px;transform:none;width:39%;height:36px}
+  .sim .sim-layer-button{left:calc(39% + 15px);top:55px;padding:7px 4px;height:36px}
+  .sim .sim-alerts{top:55px;width:calc(61% - 100px);padding:0;max-height:40vh;z-index:2}
+  .sim-alerts button:first-child{padding:6px 2px;text-align:center;min-height:34px}
+  .sim .sim-layers{top:96px;max-height:calc(100% - 210px)}
+  .sim .sim-hud{top:auto;bottom:104px;left:10px;width:calc(100% - 20px);max-height:44%;padding:10px;gap:8px}
+  .sim .sim-controls{bottom:18px;width:calc(100% - 20px);flex-wrap:wrap;padding:4px;gap:2px}
+  .sim-controls :is(button,select){flex:auto;padding:5px 4px}
+  .sim .sim-zoom{bottom:auto;top:100px;right:10px;padding:3px;flex-direction:column}
+  .sim .sim-toast{top:99px;white-space:nowrap;padding:7px}
+  .sim-metrics div{padding:5px}
+  .sim-row b,.sim-metrics strong{font-size:13px}
+}
+.sim .sim-legend button{background:transparent;padding:0 3px}
+.sim .sim-legend button[aria-pressed=true]{text-decoration:underline;font-weight:700}
+.sim .forecast-options button[aria-pressed=true]{color:white;background:#30363c}
+.sim .sim-toast{z-index:1}
+@media(min-width:820px) and (max-width:1000px){.sim .sim-layers{width:146px;font-size:12px}.sim .sim-search{width:225px}}
+@media(max-width:380px){.sim .sim-brand,.sim .sim-clock{font-size:11px;gap:2px}.sim .sim-alerts button:first-child{font-size:11px}}
+@media(max-height:550px){.sim .sim-hud{top:70px;bottom:67px;max-height:none}.sim .sim-layers{max-height:calc(100% - 168px)}}
+.sim .sim-toast.compact{top:auto;bottom:calc(var(--pad) + 64px);left:30%}@media(max-width:819px){.sim .sim-toast.compact{top:100px;bottom:auto;left:48%}}
+.scenario-list{padding:12px 0 48px}
+.scenario-list h2{margin:0 0 8px}
+.scenario-list p{color:var(--muted);margin:0 0 32px}
+.scenario-list button{display:grid;grid-template-columns:40px 160px 100px 1fr 110px;align-items:center;gap:12px;width:100%;padding:26px 12px;border:0;border-top:1px solid var(--line);background:white;text-align:left;font:inherit;color:var(--text);cursor:pointer;word-break:keep-all}
+.scenario-list button:hover{background:#f8f8f8}
+.scenario-list button :is(span:first-child,b){color:var(--accent);font-weight:500;font-size:14px}
+.scenario-list button b{text-align:right}
+.scenario-list button span:nth-child(3){font-size:13px;color:#60676c}
+.sim .sim-clock{width:auto}
+.sim .sim-layer-button,.sim .sim-layers,.sim .sim-alerts{z-index:6}
+.sim .sim-alerts{width:236px}
+.sim .alert-tabs{display:flex;gap:3px}
+.sim .alert-tabs button{font-size:12px;padding:6px 9px}
+.sim .sim-hud{position:absolute;right:auto;gap:9px;padding:12px;z-index:3;border-top:3px solid;box-shadow:0 5px 20px #15232f20}
+.sim .sim-hud.current{z-index:4;box-shadow:0 8px 28px #15232f36;outline:1px solid #54616b}
+.ship-title{display:flex;align-items:center;cursor:move;touch-action:none;user-select:none;gap:4px;position:sticky;top:-12px;background:white;padding:6px 0;z-index:1}
+.ship-title b{flex:1;font-size:17px}
+.ship-title button{padding:3px 7px}
+.sim .sim-metrics div{padding:6px}
+.sim .sim-metrics strong{font-size:13px}
+.sim .sim-controls{background:#23292e;left:50%;transform:translateX(-50%);border:none;border-radius:10px;bottom:12px;color:white;padding:8px;white-space:nowrap;z-index:8}
+.sim .sim-controls b{padding:0 14px}
+.sim .sim-controls :is(button,select){background:#373e45;color:white;font-size:13px}
+.sim .sim-controls button:hover{background:#515960}
+.sim .sim-legend{bottom:86px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.sim .sim-zoom{bottom:86px}
+.win-dock{position:absolute;display:flex;gap:4px;max-width:90%;overflow:auto;white-space:nowrap;bottom:72px;left:50%;transform:translateX(-50%);z-index:7}
+.win-dock button{font-size:12px;background:white;border-color:#ccd3d9}
+.sim .sim-toast{z-index:10;top:12px}
+.sim-guide{position:absolute;inset:0;background:#1c273659;display:grid;place-items:center;z-index:15;padding:12px}
+.sim-guide>div{width:min(420px,100%);background:white;border-radius:10px;padding:32px;box-shadow:0 8px 32px #0002}
+.sim-guide p+p{font-size:12px;color:#697078}
+.sim-guide button{margin-top:16px}
+@media(max-width:900px){
+ .scenario-list button{grid-template-columns:22px 1fr auto;padding:20px 0;gap:8px}
+ .scenario-list button span:nth-child(4){grid-column:2/-1;font-size:14px}
+ .scenario-list button b{grid-column:2/-1;text-align:left}
+ .sim .sim-hud{left:8px!important;top:auto!important;width:calc(100% - 16px)!important;bottom:123px;max-height:42dvh!important}
+ .sim .sim-controls{width:calc(100% - 12px);flex-wrap:wrap;bottom:5px;gap:4px;padding:5px}
+ .sim .sim-controls b{display:none}
+ .sim .sim-controls :is(button,select){flex:auto;font-size:12px;padding:6px}
+ .sim .sim-legend{display:none}
+ .sim .sim-zoom{bottom:auto;top:100px}
+ .sim .sim-alerts{width:min(200px,45vw);top:98px;right:10px;max-height:30vh}
+ .sim .sim-alerts button{padding:5px;font-size:12px}
+ .sim .sim-alerts .alert-tabs button{padding:4px}
+ .sim .sim-layer-button{top:54px;left:10px;height:36px;padding:6px}
+ .sim .sim-search{left:108px;top:54px;width:calc(100% - 118px);transform:none;height:36px}
+ .sim .sim-zoom{left:10px;right:auto}
+ .sim .sim-clock button{font-size:12px;padding:3px}
+ .win-dock{bottom:82px}
+ .ship-title{cursor:default}
+}

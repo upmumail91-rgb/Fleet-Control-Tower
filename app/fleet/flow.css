@@ -7,6 +7,9 @@
 }
 .fleet-detail .flow{border-bottom:0}
 .fleet-detail section{padding:var(--section-gap) 0}
+.fleet-detail .fleet-scope{padding-bottom:calc(var(--group-gap) + clamp(24px,3vw,48px))}
+.fleet-scope p{max-width:none;word-break:keep-all}
+.fleet-scope p+p{margin-top:12px}
 .flow{font-size:var(--meta);text-align:center;--wire:#b9b9b9;--gap:24px}
 .flow h2{text-align:left}
 .flow span{display:block;font-weight:400;color:#555;margin-top:4px}

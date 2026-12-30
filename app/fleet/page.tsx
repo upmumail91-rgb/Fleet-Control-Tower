@@ -31,6 +31,11 @@ export default function Fleet(){
         </tbody>
       </table>
     </section>
+    <section className="fleet-scope" aria-labelledby="scope-title">
+      <h2 id="scope-title">프로젝트 범위</h2>
+      <p>본 프로젝트는 선대 관제 서비스의 핵심 업무 흐름을 검증하기 위한 개인 프로젝트입니다. 운항 현황 파악, 위험 감지, 대응안 검토 및 선박과의 정보 공유에 중점을 두고 기획했습니다.</p>
+      <p>외부 API 연동과 육상 관제팀·선박 간 통신은 모의 데이터를 활용해 구현했으며, 서비스 정책과 위험 판단 기준은 실제 운영 환경을 가정해 설계했습니다.</p>
+    </section>
     <section className="flow" aria-labelledby="flow-title">
       <h2 id="flow-title">선대 관제 사용자 흐름도</h2>
       <div className="sources">

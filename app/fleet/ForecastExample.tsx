@@ -1,14 +1,14 @@
 "use client"
 import {useState} from "react"
 
-export default function ForecastExample({forecasts}:{forecasts:{name:string;wave:number;wind:number;issued:string}[]}){
+export default function ForecastExample({forecasts,caption}:{caption?:string;forecasts:{name:string;wave:number;wind:number;issued:string}[]}){
   const [source,setSource]=useState("기관별 비교")
   const rows=forecasts.filter(f=>source==="기관별 비교" || f.name===source)
   const waves=rows.map(f=>f.wave)
   const low=Math.min(...waves),high=Math.max(...waves)
   return <section className="forecast-example" aria-label="기관별 예보 선택 예시">
     <strong>항로상 예보 · 모의 데이터</strong>
-    <div>동중국해 · 12월 27일 18:00 UTC 통과 예정</div>
+    <div>{caption??"동중국해 · 12월 27일 14:00–22:00 UTC"}</div>
     <div className="forecast-options">
       {["기관별 비교",...forecasts.map(f=>f.name)].map(name=>
         <button key={name} aria-pressed={source===name} onClick={()=>setSource(name)}>{name}</button>)}

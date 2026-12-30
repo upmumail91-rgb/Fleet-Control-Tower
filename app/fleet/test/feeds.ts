@@ -1,3 +1,4 @@
+import {marineFeed} from "./marine"
 import {date,delay,hour,movement,names,plans,ports,proposal,trips,type Change} from "./model"
 import {schedules} from "./work"
 
@@ -30,16 +31,7 @@ export function feeds(time:number,scenario:number,at:number,option:number){
       const fuel=Math.round(before+(reserve-before)*progress)
       return {name,fuel,reserve,consumed:start+60-fuel,carbon:+((start+60-fuel)*3.114).toFixed(1)}
     }),
-    weather:()=>{
-      const danger=scenario===2
-      const forecasts=["ECMWF","NOAA","JMA"].map((name,i)=>{
-        const variation=Math.round(3*Math.sin(forecastStep*(i+1)))
-        const wave=(danger?[3.2,4.5,3.8]:[1.1,1.6,1.3])[i]+variation/10
-        return {name,wave:+wave.toFixed(1),wind:(danger?[27,37,31]:[12,18,14])[i]+variation,
-          issued:date(Math.floor(hour(time)/6)*6-(i?6:12))}
-      })
-      return {danger,forecasts}
-    },
+    weather:()=>marineFeed(time,scenario),
     ports:()=>Object.entries(ports).map(([name,point],i)=>{
       const waiting=[6,13,2,5,1,3][i]+Math.round(2*Math.sin(forecastStep*(i+1)))
       const status=waiting>=10?"혼잡":waiting>=5?"보통":"원활"

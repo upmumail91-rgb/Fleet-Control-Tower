@@ -183,3 +183,17 @@ body:has(.sim)>:is(header,footer,.back-top),.fleet-shell:has(.sim)>:not(.sim){di
  .sim .mobile-launch{left:10px;right:auto;bottom:auto;top:98px;padding:8px;font-size:12px}
  .sim .sim-zoom{top:145px}
 }
+
+.sim .sea-card{z-index:9;width:min(370px,calc(100vw - 24px));font-size:13px;line-height:1.6;box-shadow:0 6px 24px #23334226;padding:16px}
+.sim .sea-card.preview{width:264px;pointer-events:none;padding:12px}
+.sim .sea-card.pinned{right:var(--pad);bottom:90px;max-height:calc(100dvh - 115px);overflow:auto}
+.sea-head,.sea-values{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.sea-head{margin-bottom:6px;font-size:15px}
+.sea-values{display:grid;grid-template-columns:1fr 1fr;margin:10px 0;padding:10px 0;border-block:1px solid #e3e7eb;font-size:12px}
+.sea-card .forecast-example{margin:10px 0 0;padding:10px;font-size:12px}
+.sim .sea-card .forecast-options button{padding:5px 7px}
+.sim .sea-card .forecast-options button[aria-pressed=true]{background:#263646;color:white}
+.sim .sea-ship{width:100%;margin-top:6px;text-align:left}
+.sea-hint{font-size:12px;color:#506578}
+.sim .sea-hint button{display:block;width:100%;font-weight:650;margin-top:4px;text-align:left}
+@media(max-width:600px){.sim .sea-card.pinned{bottom:12px;max-height:55dvh;padding:12px}.sea-card .forecast-example :is(th,td){font-size:11px}}

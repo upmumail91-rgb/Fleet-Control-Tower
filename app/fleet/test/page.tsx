@@ -10,6 +10,8 @@ import Schedule from "./Schedule"
 import {base} from "../../path"
 import {Change,Point,events,proposal,scenarios,date,hour,names as scenarioNames} from "./model"
 import {useFleet,interpolate,labels as feeds,keys} from "./useFleet"
+import {SeaCard,useSeaProbe} from "./SeaCard"
+import {same,step,passage} from "./marine"
 import "./demo.css"
 
 const colors=["#ce3029","#d96910","#168578","#475569","#9ca3af"]
@@ -42,6 +44,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
   const [time,tick]=useState(jit?-153:0),[speed,setSpeed]=useState(1),[paused,pause]=useState(false)
   const [size,resize]=useState([1280,800]),[center,pan]=useState<Point>(home),[zoom,scale]=useState(1)
   const [w,h]=size,small=w<=900,ratio=Math.min(w/1100,h/710)*zoom
+  const sea=useSeaProbe()
   const drag=useRef<{x:number;y:number;origin:Point;moved:boolean}|null>(null)
   const [panelsHidden,setPanelsHidden]=useState(false)
   const [collapsed,setCollapsed]=useState(false)
@@ -91,7 +94,10 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
   const ships=interpolate(snapshot.positions,time)
   const ports:Record<string,Point>=Object.fromEntries(snapshot.ports.data.map(r=>[r.name,r.point]))
   const congestion=Object.fromEntries(snapshot.ports.data.map(r=>[r.name,r.status]))
-  const {danger,forecasts}=snapshot.weather.data
+  const {zones,observations}=snapshot.weather.data
+  const missing=errors.includes("weather")
+  const alerts=missing?[]:zones.filter(z=>hour(time)<z.end)
+  const cell=weather&&!intro?sea.pick:undefined
   const id=wins.filter(win=>!win.mini).at(-1)?.id??target
   const alternatives=ships.map((v,i)=>{
     if(jit)return null
@@ -150,6 +156,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     return [Math.max(10,w-620-(n%3)*38),Math.min(h-180,98+n*56)]
   }
   function focus(i:number,locate=false){
+    sea.clear()
     setPanelsHidden(false)
     const existing=wins.find(a=>a.id===i)
     if(!existing&&wins.length>=5){warn(true);search("");fit(i);return}
@@ -240,7 +247,9 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
           <p>외항 도착 {change?"16:00":"12:00"} · 접안 18:00</p>
           {!kept&&<p>예상 절감 18 MT · {analysis.options[1].cost} · CO₂ 56.1 t</p>}
           <small>모의 분석 기준 360 NM · $600/MT · 대기 소비 포함</small></div>}
-        {id===2&&incident&&<ForecastExample forecasts={forecasts}/>}
+        {weather&&alerts.filter(z=>passage(z,ship,hour(time))!==undefined).map(z=>
+          <button key={z.x} onClick={()=>sea.select(z)}>동중국해 · 기상 {z.label} 예보 상세　›</button>)}
+        {id===2&&incident&&(missing?<p>기상 자료 수신 지연 · 판단 보류</p>:alerts[0]?<ForecastExample forecasts={alerts[0].forecasts}/>:<p>예보 유효 시간 종료</p>)}
         {incident&&!analysis&&<p>{eventFor(id)[1]}{!jit&&" · 12:00 UTC 발생"}</p>}
         {id===1&&incident&&<p>허용 범위 밖 항적을 빨간색으로 표시했습니다. 원래 항로와 우회안을 비교하세요.</p>}
         {id===0&&incident&&<p>기준 소비량 400 MT · 예상 소비량 {change?(change.option===1?440:420):480} MT</p>}
@@ -281,30 +290,44 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
   }
   return <div className="sim">
     {startGuide}
-    <svg className="sim-sea" aria-label="동아시아 모의 선박 관제 지도" onWheel={e=>zoomBy(e.deltaY>0?.88:1.13)}
+    <svg className="sim-sea" aria-label="동아시아 모의 선박 관제 지도" onPointerLeave={sea.leave} onWheel={e=>{sea.clear();zoomBy(e.deltaY>0?.88:1.13)}}
       onPointerDown={e=>{if(!e.isPrimary||e.button!==0||(e.target as Element).closest('[role=button]'))return;e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX,y:e.clientY,origin:center,moved:false}}}
       onPointerMove={e=>{
         const d=drag.current
+        if(!d&&weather&&e.isPrimary&&!sea.pick?.fixed)sea.probe(e,offsetX,offsetY,ratio,false)
         if(!d||!e.isPrimary)return
         const dx=e.clientX-d.x,dy=e.clientY-d.y
         if(!d.moved&&Math.hypot(dx,dy)<5)return
+        if(!d.moved)sea.clear()
         d.moved=true
         pan([d.origin[0]-dx/ratio,d.origin[1]-dy/ratio])
       }}
       onPointerUp={e=>{
         if(!e.isPrimary)return
         const d=drag.current
-        if(panelsHidden&&d&&!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)setPanelsHidden(false)
+        if(d&&!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5){
+          if(panelsHidden){sea.clear();setPanelsHidden(false)}
+          else if(weather)sea.probe(e,offsetX,offsetY,ratio,true)
+        }
         drag.current=null
       }} onPointerCancel={()=>drag.current=null}>
       <g transform={`translate(${offsetX} ${offsetY}) scale(${ratio})`}>
+        {weather&&missing&&<>
+          <defs><pattern id="no-weather" patternUnits="userSpaceOnUse" width="12" height="12"><path d="M0 12L12 0" stroke="#84919a" opacity=".35"/></pattern></defs>
+          <rect x="-640" y="-564" width="2600" height="2162" fill="url(#no-weather)"/>
+        </>}
         <image href={base+"/fleet-land.svg"} x="-640" y="-564" width="2600" height="2162"/>
         <g fill="#a1aab2" fontSize="18" fontWeight="600" textAnchor="middle">
           <text x="250" y="400">중국 연안</text><text x="573" y="246">한반도</text><text x="964" y="260">일본</text>
           <text x="498" y="656">동중국해</text><text x="949" y="692">북서태평양</text>
         </g>
-        {weather&&<g><ellipse cx="520" cy="558" rx="60" ry="43" fill="#a4afb8" fillOpacity={danger?.48:.18} stroke="#828f99" strokeDasharray="4 4"/>
-          <text x="520" y="557" textAnchor="middle" fontSize="12" fill="#46515a">{danger?"기상 위험 구역":"기상 관측 구역"}</text></g>}
+        {weather&&<g pointerEvents="none">
+          {alerts.map(z=><g key={z.x}>
+            <rect x={z.x} y={z.y} width={step} height={step} fill={z.color} fillOpacity=".19" stroke={z.color} strokeWidth={1.5/ratio}/>
+            <text x={z.x+step/2} y={z.y+step-7} fontSize={Math.min(22,13/ratio)} textAnchor="middle" fontWeight="700" fill={z.color}>{z.label}</text>
+          </g>)}
+          {cell&&<rect x={cell.x} y={cell.y} width={step} height={step} fill="#34769b" fillOpacity=".09" stroke="#39728d" strokeDasharray="5 3" strokeWidth={1/ratio}/>}
+        </g>}
         {showRoutes&&ships.map((v,i)=>{
           const active=hover===i||id===i
           const change=changes[i],alternative=alternatives[i]
@@ -342,6 +365,8 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
         })}
       </g>
     </svg>
+    {cell&&<SeaCard pick={cell} zone={alerts.find(z=>same(z,cell))} missing={missing} obs={observations[cell.x+","+cell.y]} utc={snapshot.weather.utc}
+      now={hour(time)} ships={ships} close={sea.clear} open={i=>focus(i,true)}/>}
     {panelsHidden&&<div className="map-return panel">
       <button onClick={()=>setPanelsHidden(false)}>레이어 보이기</button>
       {names.map((name,i)=>level(i)===0&&<button key={name} className="map-urgent" onClick={()=>focus(i,true)}>즉각 확인 · {name} · {status(i)}</button>)}
@@ -359,11 +384,13 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       {modes.map((m,i)=><button key={m} disabled={mode[i]&&mode.filter(Boolean).length===1} aria-pressed={mode[i]} onClick={()=>setMode(mode.map((v,j)=>j===i?!v:v))}>{mode[i]?"☑":"☐"}　{m}</button>)}
       <label>항로 및 환경 정보</label>
       <button aria-pressed={showRoutes} onClick={()=>setShowRoutes(!showRoutes)}>항로 표시　{showRoutes?"ON":"OFF"}</button>
-      <button aria-pressed={weather} onClick={()=>setWeather(!weather)}>기상 · 해상　{weather?"ON":"OFF"}</button>
+      <button aria-pressed={weather} onClick={()=>{sea.clear();setWeather(!weather)}}>기상 · 해상　{weather?"ON":"OFF"}</button>
       <button aria-pressed={traffic} onClick={()=>setTraffic(!traffic)}>항만 혼잡도　{traffic?"ON":"OFF"}</button>
       {showRoutes&&<><label>전체 선박 · 항로 비교</label>{["계획 항로","실제 항적",changes[target]&&!jit?"변경 계획":"우회 항로"].map((r,i)=><button key={r} disabled={i===2&&!alternatives.some(Boolean)} aria-pressed={routes[i]} onClick={()=>show(routes.map((v,j)=>i===j?!v:v))}>{routes[i]?"☑":"☐"}　{r}</button>)}</>}
       </>}
-      <button className="toggle-panels" onClick={()=>setPanelsHidden(true)}>레이어 숨기기</button>
+      {weather&&<div className="sea-hint">{small?"해역을 탭해":"해역에 마우스를 올려"} 관측값 확인
+        {alerts.map(z=><button key={z.x} style={{color:z.color}} onClick={()=>{sea.select(z);setLayers(false)}}>기상 {z.label} 예보　›</button>)}</div>}
+      <button className="toggle-panels" onClick={()=>{sea.clear();setPanelsHidden(true)}}>레이어 숨기기</button>
     </div>}
     <div className="sim-alerts panel">
       <button aria-expanded={queue} onClick={()=>openQueue(!queue)}>알림 센터　{reports.length+(target<0||!ready?0:1)}　{queue?"−":"+"}</button>

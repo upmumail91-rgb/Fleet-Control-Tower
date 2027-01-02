@@ -9,12 +9,12 @@ export default function FleetPreview(){
     <g fill="none" stroke="#b1bdc4" strokeDasharray="5 5">
       <path d="M170 161L230 175 274 140 360 91M270 370L284 254 230 175M103 370L188 258 178 214 230 175"/>
     </g>
-    {[[205,287,13],[263,156,55],[279,309,8],[312,119,57],[215,207,-17],[147,328,30],[263,225,154],[345,304,26],[311,72,-24]].map(([x,y,r])=>
+    {[[205,287,13],[279,309,8],[312,119,57],[147,328,30],[311,72,-24]].map(([x,y,r])=>
       <path key={x} transform={`translate(${x} ${y}) rotate(${r})`} d="M0 -9L6 7 0 4-6 7Z" fill="#faf9f8"/>)}
     <circle cx="230" cy="175" r="36" fill="#ff40402b" stroke="#ff5959"/>
     <circle cx="230" cy="175" r="18" fill="#cf1f1f"/>
     <path d="M230 164l7 17-7-3-7 3z" fill="white"/>
-    <g fill="white" fontSize="14"><text x="23" y="32">Fleet overview</text><text x="23" y="348">30 vessels</text></g>
+    <g fill="white" fontSize="14"><text x="23" y="32">Fleet overview</text><text x="23" y="348">6 vessels</text></g>
     <g transform="translate(377 115)">
       <rect width="239" height="223" rx="9" fill="white"/>
       <text x="20" y="35" fontWeight="700" fontSize="18">대응 우선순위</text>

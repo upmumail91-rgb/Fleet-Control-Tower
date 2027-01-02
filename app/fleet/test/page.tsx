@@ -284,7 +284,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
           <div className="job-summary">{kinds.map(k=><span key={k}>{k} <b>{jobs.some(j=>j.kind===k)?"있음":"없음"}</b></span>)}</div>
           <button onClick={()=>calendar(id)}>상세 일정 보기 ›</button>
         </details>
-        <details className="ship-fold" open>
+        <details className="ship-fold">
           <summary>운항 데이터 추이</summary>
           <VoyageChart sample={snapshot.equipment.data[id]} positions={snapshot.positions.data[id]} positionTime={snapshot.positions.time} arrived={ship.arrived} delayed={errors}/>
         </details>

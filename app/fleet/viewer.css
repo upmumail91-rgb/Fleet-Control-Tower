@@ -163,3 +163,4 @@
  .setting-group tbody tr>td{display:grid;grid-template-columns:36% 1fr;gap:8px}
  .setting-group td:before{content:attr(data-label);color:var(--muted)}
 }
+.trend-example{max-width:420px;padding:16px;border:1px solid var(--line);border-radius:12px;font-size:13px}

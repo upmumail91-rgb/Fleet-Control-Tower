@@ -1,5 +1,6 @@
 "use client"
 import {useEffect,useRef,useState} from "react"
+import dynamic from "next/dynamic"
 import ForecastExample from "../ForecastExample"
 import {local,kinds,workFor} from "./work"
 import {delay} from "./model"
@@ -16,6 +17,7 @@ import {SeaCard,useSeaProbe} from "./SeaCard"
 import {same,step,passage} from "./marine"
 import "./demo.css"
 
+const VoyageChart=dynamic(()=>import("./VoyageChart"),{ssr:false,loading:()=><div className="voyage-trend">운항 추이 불러오는 중…</div>})
 const colors=["#ce3029","#d96910","#168578","#475569","#9ca3af"]
 const congestionColor={원활:"#117565",보통:"#996000",혼잡:"#bc392b"}
 const modes=["운항 현황","연료 상태","탄소배출 상태"]
@@ -257,6 +259,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
           <div className="job-summary">{kinds.map(k=><span key={k}>{k} <b>{jobs.some(j=>j.kind===k)?"있음":"없음"}</b></span>)}</div>
           <button onClick={()=>calendar(id)}>작업 예정 {jobs.length}건　{jobs.some(j=>j.conflict)?"재확인 필요 ":""}›</button>
         </div>
+        <VoyageChart sample={snapshot.equipment.data[id]} positions={snapshot.positions.data[id]} positionTime={snapshot.positions.time} arrived={ship.arrived} delayed={errors}/>
         {incident&&analysis&&!abnormal(id)&&<div className="jit-summary"><strong>{change?"15 kn 적용 · 대기 2시간":kept?"현재 유지 · 대기 6시간":"예상 대기 6시간 · 18 → 15 kn"}</strong>
           <p>외항 도착 {change?"16:00":"12:00"} · 접안 18:00</p>
           {!kept&&<p>예상 절감 18 MT · {analysis.options[1].cost} · CO₂ 56.1 t</p>}

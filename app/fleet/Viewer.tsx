@@ -2,8 +2,11 @@
 
 import {useEffect,useRef,useState} from "react"
 import {base} from "../path"
+import dynamic from "next/dynamic"
 import RouteMap from "./RouteMap"
 import boards from "./boards.json"
+
+const TrendExample=dynamic(()=>import("./TrendExample"),{ssr:false})
 
 type Sheet = typeof boards[number]
 
@@ -11,7 +14,7 @@ const dataLinks:Record<string,string>={
   "W01-S01":"선사 일정과 대리점·공급 업체의 예약 정보를 항차와 작업 번호로 연결합니다. 해상 작업은 해당 지점의 예상 도착 시각을 기준으로 비교합니다.",
   M05:"관제 웹과 같은 작업 번호로 최신 일정과 예약 상태를 조회합니다. 완료 보고가 접수되면 실제 작업 시각과 수량 또는 인원을 양쪽 이력에 반영합니다.",
   "W01-A":"선대 조회 API로 선박별 위치와 우선순위를 받아 지도에 표시합니다. 위치 수신이 늦으면 마지막 위치와 관측 시각을 함께 보여줍니다.",
-  "W01-V00":"선박 ID와 항차 ID로 AIS 위치·속력, 선사 운항 계획, 장비 계측값과 선박 보고를 연결합니다. 같은 시점의 중복 기록은 한 번만 반영하고, 예상 잔량과 항차 누적 CO₂는 산정 기준과 함께 표시합니다.",
+  "W01-V00":"선박 ID와 항차 ID로 운항 계획, 위치·속력, 장비 계측값과 선박 보고를 연결합니다. 중복 기록을 제외하고 승인 시각에 따라 구간별 계획값을 연결합니다. Apache ECharts로 추이를 표시하고 선박 창의 너비가 바뀌면 차트 크기와 시간 눈금을 조정합니다.",
   "W01-V01":"연료 기록과 항차별 소비 계획을 비교해 도착 시 잔량을 예상합니다. 계산에 필요한 값이 빠지면 ‘미산정’으로 표시합니다.",
   "W01-V02":"기상 API에서 해역별 관측값과 기관별 예보를 구분해 받습니다. 각 선박의 승인 항로가 예보 구역을 지나는 시간과 예보 유효 시간을 대조합니다.",
   "W01-V03":"선박 담당자가 보낸 이상 보고를 선박 ID로 연결해 발생 시각과 보고 내용을 함께 보여줍니다.",
@@ -42,6 +45,11 @@ function Board({sheet}:{sheet:Sheet}){
         <span className={phone?"crop mobile":"crop desktop"}><img loading="lazy" src={src} alt={title}/></span>
       </div>
       {!phone && <p className="board-caption">{sheet.note}</p>}
+      {sheet.id==="W01-V00"&&<div className="route-sheet">
+        <strong>7 · 운항 데이터 추이</strong>
+        <p>NOVA의 모의 항차입니다. 탭을 바꿔 지표를 비교하고 차트에서 시점별 값을 확인할 수 있습니다.</p>
+        <TrendExample/>
+      </div>}
       {sheet.id==="W01-A" && <div className="route-sheet"><strong>W01-R01 · 항로 이탈 알림 및 우회안 비교</strong><RouteMap state="alert"/><p>계획 항로와 실제 항적을 겹쳐 보고 우회안을 켜서 경로 차이를 확인합니다.</p></div>}
     </div>
     <div className="board-notes">

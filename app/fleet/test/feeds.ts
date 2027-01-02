@@ -1,3 +1,4 @@
+import {sailingSpeed,voyageSample} from "./voyage"
 import {marineFeed} from "./marine"
 import {date,delay,hour,movement,names,plans,ports,proposal,trips,type Change} from "./model"
 import {schedules} from "./work"
@@ -18,19 +19,10 @@ export function feeds(time:number,scenario:number,at:number,option:number){
     positions:()=>names.map((name,i)=>{
       const change=changes[i],fix=movement(i,time,scenario,change)
       const rate=movement(i,time+1,scenario,change).offset-fix.offset
-      const speed=jit&&i===3&&change?15:change&&i===0?(option===1?14:11):i===0?14.2:18
+      const speed=sailingSpeed(i,jit,change)
       return {...fix,name,rate,speed:fix.arrived?0:speed,eta:trips[i][3]+delay(change)}
     }),
-    equipment:()=>names.map((name,i)=>{
-      const change=changes[i],start=610+i*7,eta=trips[i][3]
-      const reserve=jit&&i===3?start-(change?102:120):i===0?(change?(option===1?170:190):130):start-(change?(option===1?128:142):120)
-      const elapsed=jit?-5:change?hour(at):0
-      const before=jit?start:start-(i===0?480:120)*elapsed/eta
-      const end=jit&&i===3?21:eta+delay(change)
-      const progress=Math.max(0,Math.min(1,(hour(time)-elapsed)/(end-elapsed)))
-      const fuel=Math.round(before+(reserve-before)*progress)
-      return {name,fuel,reserve,consumed:start+60-fuel,carbon:+((start+60-fuel)*3.114).toFixed(1)}
-    }),
+    equipment:()=>names.map((name,i)=>({name,...voyageSample(i,time,jit,changes[i])})),
     weather:()=>marineFeed(time,scenario),
     ports:()=>Object.entries(ports).map(([name,point],i)=>{
       const waiting=[6,13,2,5,1,3][i]+Math.round(2*Math.sin(forecastStep*(i+1)))

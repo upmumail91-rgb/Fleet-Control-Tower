@@ -33,7 +33,7 @@ function Board({sheet}:{sheet:Sheet}){
   const [expanded,setExpanded]=useState<number[]>([0])
   const all=expanded.length===sheet.items.length
   const phone=sheet.id.startsWith("M")
-  const src=base+"/fleet-boards/"+sheet.file+"?rev=jit-1"
+  const src=base+"/fleet-boards/"+sheet.file+"?rev="+(sheet.id==="W01-V00"?"trend-1":"jit-1")
   const title=sheet.id+" · "+sheet.name
   const toggleLabel=all?"전체 닫기":"전체 열기"
 

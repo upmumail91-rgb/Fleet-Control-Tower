@@ -29,10 +29,25 @@ type Stage="info"|"compare"|"kept"|"waiting"|"approved"|"review"
 type WindowState={id:number;left:number;top:number;mini:boolean}
 export default function Test(){
   const [index,pick]=useState(-1),[run,reset]=useState(0)
-  if(index>=0)return <Fleet key={run} index={index} restart={()=>reset(run+1)} exit={()=>pick(-1)}/>
+  useEffect(()=>{
+    function restore(){
+      const i=window.history.state?.fleetScenario
+      const next=Number.isInteger(i)&&scenarios[i]?i:-1
+      if(next<0&&document.fullscreenElement)void document.exitFullscreen()
+      pick(next)
+    }
+    restore()
+    window.addEventListener("popstate",restore)
+    return ()=>window.removeEventListener("popstate",restore)
+  },[])
+  function launch(i:number){
+    window.history.pushState({fleetScenario:i},"")
+    pick(i)
+  }
+  if(index>=0)return <Fleet key={run} index={index} restart={()=>reset(run+1)} exit={()=>window.history.back()}/>
   return <div className="scenario-list">
     <h2>관제 시나리오</h2><p>모의 선박 6척으로 관제 업무를 체험해 보세요. 시나리오마다 한 가지 상황에 집중할 수 있습니다.</p>
-    {scenarios.map(({title,task,id},i)=><button key={title} onClick={()=>pick(i)}>
+    {scenarios.map(({title,task,id},i)=><button key={title} onClick={()=>launch(i)}>
       <span>0{i+1}</span><strong>{title}</strong><span>{id<0?"전체 선대":scenarioNames[id]}</span><span>{task}</span><b>데모 실행 ↗</b>
     </button>)}
   </div>
@@ -91,7 +106,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     return <div className="sim sim-loading">
       {failed?<div role="alert">
         <p>{sea.mapState==="error"?"지도를":"관제 데이터를"} 불러오지 못했습니다.</p>
-        <button onClick={leave}>목록</button>{" "}<button className="primary" onClick={restart}>다시 시도</button>
+        <button onClick={exit}>목록</button>{" "}<button className="primary" onClick={restart}>다시 시도</button>
       </div>:<div role="status"><span aria-hidden="true"/>지도와 선박 정보를 불러오고 있어요</div>}
     </div>
   }
@@ -99,7 +114,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     <small>DEMO　0{index+1}　/　{target<0?"전체 선대":scenarioNames[target]}</small>
     <h2>{scene.title}</h2><p>{scene.task}</p>
     <p>시연용 모의 데이터이며 실제 선박에 전송되지 않습니다.</p>
-    <button onClick={leave}>목록</button>{" "}
+    <button onClick={exit}>목록</button>{" "}
     <button autoFocus className="primary" onClick={()=>{guide(false);if(small)openQueue(target>=0)}}>데모 시작 →</button>
   </div></div>
   const {names,plans,trips,changes,schedules}=snapshot.plans.data
@@ -206,7 +221,6 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       &&!labels.some(([lx,ly])=>Math.abs(a-lx)<labelWidth+4&&Math.abs(b-ly)<labelHeight+4))
     labels.push(place||slots[x>w/2?1:0])
   }
-  function leave(){if(document.fullscreenElement)document.exitFullscreen();exit()}
   function windowCard(win:WindowState){
     const id=win.id,ship=ships[id],incident=ready&&id===target,change=changes[id]
     const stage=stages[id]||"info",option=options[id]??1
@@ -447,7 +461,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       <select aria-label="배속" value={speed} onChange={e=>setSpeed(+e.target.value)}>{[1,2,4,30,60].map(x=><option key={x} value={x}>{x}×</option>)}</select>
       <button onClick={restart}>↻ 다시 시작</button>
       {typeof document!=="undefined"&&document.fullscreenEnabled&&<button onClick={()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>fullscreen(false))}}>{full?"축소":"전체 화면"}</button>}
-      <button onClick={leave}>종료 ×</button>
+      <button onClick={exit}>종료 ×</button>
     </div>
     {schedule!==null&&<Schedule fleet={snapshot.plans.data} initial={schedule} done={done} finish={key=>complete(prev=>prev.includes(key)?prev:[...prev,key])} preview={target>=0&&options[target]!==0&&["compare","waiting","approved"].includes(stages[target])?(options[target]===2?10:4):0} scenario={target} changes={changes} time={time} close={()=>calendar(null)} onMap={i=>{calendar(null);focus(i,true)}}/>}
   </div>

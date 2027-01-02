@@ -1,4 +1,4 @@
-.sim-hud .voyage-trend{flex:none;min-width:0;padding:12px 0 8px;border-top:1px solid #dfe5ea;font-size:12px}
+.sim-hud .voyage-trend{flex:none;min-width:0;padding:12px 0 8px;font-size:12px}
 .voyage-trend [role=group]{display:flex;padding:3px;background:#eef2f5;border-radius:7px}
 .voyage-trend [role=group] button{flex:1;cursor:pointer;font:inherit;border:1px solid transparent;border-radius:4px;padding:5px 0;background:transparent;color:#536578;font-weight:600}
 .voyage-trend [role=group] button[aria-pressed=true]{background:white;color:#172e47;box-shadow:0 1px 4px #192e431f}
@@ -9,3 +9,11 @@
 .trend-key{font-size:11px;color:#526477}
 .trend-key span:last-child{margin-left:auto}
 .voyage-trend small{display:block;color:#99501c;margin-top:5px}
+
+.sim-hud .ship-fold{flex:none;min-width:0;border-top:1px solid #dfe5ea}
+.ship-fold>summary{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer;font-size:14px;font-weight:600;list-style:none}
+.ship-fold>summary::-webkit-details-marker{display:none}
+.ship-fold>summary::after{content:"＋";margin-left:auto;font-size:17px}
+.ship-fold[open]>summary::after{content:"−"}
+.ship-fold>summary span{color:#536578;font-size:12px}
+.ship-fold>summary b{color:#be3026;font-size:12px}

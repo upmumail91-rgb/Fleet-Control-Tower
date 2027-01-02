@@ -266,14 +266,23 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       </div>}
       {incident&&<div className="sim-strip">{eventFor(id)[2]}</div>}
       {(stage==="info"||stage==="kept")&&<>
-        <CrewInfo vessel={names[id]} id={id}/>
         <div className="ship-trip">
           <div>{from} 출항 {local(out,from)} → {to} {efficiency?"외항 ":""}{ship.arrived?"도착":"예정"} {local(eta+delay(change),to)} · 현지</div>
           <div>{efficiency?"접안":"도착"} 예상 잔량 {reserve(id)} MT · 누적 CO₂ {carbon(id)} t 추정</div>
-          <div className="job-summary">{kinds.map(k=><span key={k}>{k} <b>{jobs.some(j=>j.kind===k)?"있음":"없음"}</b></span>)}</div>
-          <button onClick={()=>calendar(id)}>작업 예정 {jobs.length}건　{jobs.some(j=>j.conflict)?"재확인 필요 ":""}›</button>
         </div>
-        <VoyageChart sample={snapshot.equipment.data[id]} positions={snapshot.positions.data[id]} positionTime={snapshot.positions.time} arrived={ship.arrived} delayed={errors}/>
+        <details className="ship-fold" open>
+          <summary>운항 데이터 추이</summary>
+          <VoyageChart sample={snapshot.equipment.data[id]} positions={snapshot.positions.data[id]} positionTime={snapshot.positions.time} arrived={ship.arrived} delayed={errors}/>
+        </details>
+        <details className="ship-fold ship-trip">
+          <summary>작업 일정 <span>{jobs.length}건</span>{jobs.some(j=>j.conflict)&&<b>재확인 필요</b>}</summary>
+          <div className="job-summary">{kinds.map(k=><span key={k}>{k} <b>{jobs.some(j=>j.kind===k)?"있음":"없음"}</b></span>)}</div>
+          <button onClick={()=>calendar(id)}>상세 일정 보기 ›</button>
+        </details>
+        <details className="ship-fold">
+          <summary>긴급 연락처</summary>
+          <CrewInfo vessel={names[id]} id={id}/>
+        </details>
         {incident&&analysis&&!abnormal(id)&&<div className="jit-summary"><strong>{change?"15 kn 적용 · 대기 2시간":kept?"현재 유지 · 대기 6시간":"예상 대기 6시간 · 18 → 15 kn"}</strong>
           <p>외항 도착 {change?"16:00":"12:00"} · 접안 18:00</p>
           {!kept&&<p>예상 절감 18 MT · {analysis.options[1].cost} · CO₂ 56.1 t</p>}

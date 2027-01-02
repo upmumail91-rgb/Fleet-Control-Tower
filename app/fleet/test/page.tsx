@@ -26,7 +26,7 @@ const line=(a:Point[])=>a.map(p=>p.join(",")).join(" ")
 const coord=(p:Point)=>"translate("+p.join(" ")+")"
 const home:Point=[688,519]
 type Stage="info"|"compare"|"kept"|"waiting"|"approved"|"review"
-type WindowState={id:number;left:number;top:number;mini:boolean}
+type WindowState={id:number;left:number;top:number}
 export default function Test(){
   const [index,pick]=useState(-1),[run,reset]=useState(0)
   useEffect(()=>{
@@ -67,6 +67,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
   const drag=useRef<{x:number;y:number;origin:Point;moved:boolean}|null>(null)
   const [panelsHidden,setPanelsHidden]=useState(false)
   const [collapsed,setCollapsed]=useState(false)
+  const [located,markLocation]=useState({id:-1,seq:0})
   const [wins,setWins]=useState<WindowState[]>([]),[hover,highlight]=useState(-1)
   const [mode,setMode]=useState([true,true,true]),[query,search]=useState("")
   const [weather,setWeather]=useState(true),[traffic,setTraffic]=useState(true),[layers,setLayers]=useState(false)
@@ -129,7 +130,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
   const missing=errors.includes("weather")
   const alerts=missing?[]:zones.filter(z=>hour(time)<z.end)
   const cell=weather&&!intro?sea.pick:undefined
-  const id=wins.filter(win=>!win.mini).at(-1)?.id??target
+  const id=wins.at(-1)?.id??target
   const alternatives=ships.map((v,i)=>{
     if(jit)return null
     if(changes[i])return changes[i].route.slice(-4)
@@ -178,6 +179,15 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     if(stages[i]==="review")return i===4?"점검 결과 대기":"재검토 요청"
     return eventFor(i)[0]
   }
+  function locateShip(i:number,left:number,width:number){
+    const [x,y]=ships[i].p
+    const level=Math.max(2.5,zoom)
+    const pixels=Math.min(w/1100,h/710)*level
+    const targetX=small?w/2:left>w-left-width?left*.55:(left+width+w)/2
+    pan([x+(w/2-targetX)/pixels,y+(small?h*.23:0)/pixels])
+    scale(level)
+    markLocation(prev=>({id:i,seq:prev.seq+1}))
+  }
   function fit(i:number){
     const [x,y]=ships[i].p
     pan([x+(small?0:155),y+(small?330:0)])
@@ -192,7 +202,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     const existing=wins.find(a=>a.id===i)
     if(!existing&&wins.length>=5){warn(true);search("");fit(i);return}
     const [left,top]=position(wins.length)
-    setWins([...wins.filter(a=>a.id!==i),existing?{...existing,mini:false}:{id:i,left,top,mini:false}])
+    setWins([...wins.filter(a=>a.id!==i),existing??{id:i,left,top}])
     if(locate||small)fit(i)
     if(ready&&i===target){read(true);if(!stages[i])update(old=>({...old,[i]:"info"}))}
     search("");setLayers(false);warn(false)
@@ -226,8 +236,8 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
     const stage=stages[id]||"info",option=options[id]??1
     const preview=incident&&!change&&id!==4&&!ship.arrived?jit?plans[id]:proposal(id,ship.history,option):null
     const receipts=received.filter(r=>r.id===id)
-    const active=wins.filter(v=>!v.mini).at(-1)?.id===id
-    if(win.mini||small&&!active)return null
+    const active=wins.at(-1)?.id===id
+    if(small&&!active)return null
     function next(state:Stage){
       if(state==="compare"){setWins(old=>old.map(a=>a.id===id?{...a,left:Math.max(12,w-730),top:94}:a));setShowRoutes(true);show([true,true,!jit]);fit(id)}
       update(old=>({...old,[id]:state}))
@@ -251,8 +261,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
         el.onlostpointercapture=()=>{el.onpointermove=null}
       }}>
         <b style={{color:color(id)}}>{names[id]}</b>
-        <button onClick={()=>fit(id)}>위치 찾기</button>
-        <button aria-label={names[id]+" 최소화"} onClick={()=>{setWins(wins.map(a=>a.id===id?{...a,mini:true}:a));highlight(-1)}}>−</button>
+        <button onClick={()=>locateShip(id,left,width)}>위치 찾기</button>
         <button aria-label={names[id]+" 닫기"} onClick={()=>{setWins(wins.filter(a=>a.id!==id));warn(false);highlight(-1)}}>×</button>
       </div>
       <strong>{status(id)} · {trips[id][0]} → {trips[id][1]}</strong>
@@ -270,14 +279,14 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
           <div>{from} 출항 {local(out,from)} → {to} {efficiency?"외항 ":""}{ship.arrived?"도착":"예정"} {local(eta+delay(change),to)} · 현지</div>
           <div>{efficiency?"접안":"도착"} 예상 잔량 {reserve(id)} MT · 누적 CO₂ {carbon(id)} t 추정</div>
         </div>
-        <details className="ship-fold" open>
-          <summary>운항 데이터 추이</summary>
-          <VoyageChart sample={snapshot.equipment.data[id]} positions={snapshot.positions.data[id]} positionTime={snapshot.positions.time} arrived={ship.arrived} delayed={errors}/>
-        </details>
         <details className="ship-fold ship-trip">
           <summary>작업 일정 <span>{jobs.length}건</span>{jobs.some(j=>j.conflict)&&<b>재확인 필요</b>}</summary>
           <div className="job-summary">{kinds.map(k=><span key={k}>{k} <b>{jobs.some(j=>j.kind===k)?"있음":"없음"}</b></span>)}</div>
           <button onClick={()=>calendar(id)}>상세 일정 보기 ›</button>
+        </details>
+        <details className="ship-fold" open>
+          <summary>운항 데이터 추이</summary>
+          <VoyageChart sample={snapshot.equipment.data[id]} positions={snapshot.positions.data[id]} positionTime={snapshot.positions.time} arrived={ship.arrived} delayed={errors}/>
         </details>
         <details className="ship-fold">
           <summary>긴급 연락처</summary>
@@ -390,6 +399,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
           const x=labels[i][0]-markers[i][0],y=labels[i][1]-markers[i][1]
           return <g key={i} role="button" aria-label={names[i]} tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")focus(i)}} onClick={()=>focus(i)} transform={coord(p)+" scale("+1/ratio+")"}>
             {ready&&target===i&&!seen&&<circle r="15" className="sim-pulse" fill="none" stroke={color(i)}/>}
+            {located.id===i&&<circle key={located.seq} r="22" fill="none" stroke={color(i)} strokeWidth="3" pointerEvents="none" opacity="0" className="sim-pulse" style={{animationDuration:".8s",animationIterationCount:3}}/>}
             {selected&&<circle r="19" fill="white" stroke={color(i)} strokeWidth="2"/>}
             <g transform={"rotate("+angle.toFixed(2)+")"}>
               <path d="M-14 -6H5Q13 -5 16 0Q13 5 5 6H-14Z" fill={color(i)} stroke="#fff" strokeWidth="1.4"/>
@@ -449,7 +459,7 @@ function Fleet({index,restart,exit}:{index:number;restart:()=>void;exit:()=>void
       선박 모바일{phone>=0?" 닫기":""}
     </button>
     <div className="sim-legend panel">{levels.map((l,i)=><span key={l}><i style={{background:colors[i]}}/>{l}</span>)}</div>
-    {wins.length>0&&<div className="win-dock">{wins.map(a=><button key={a.id} aria-pressed={a.id===id&&!a.mini} onClick={()=>focus(a.id,true)}>{a.mini?"+ ":""}{names[a.id]}</button>)}
+    {wins.length>0&&<div className="win-dock">{wins.map(a=><button key={a.id} aria-pressed={a.id===id} onClick={()=>focus(a.id,true)}>{names[a.id]}</button>)}
       <button onClick={()=>{setWins([]);warn(false);highlight(-1)}}>모두 닫기</button>
     </div>}
     </div>
